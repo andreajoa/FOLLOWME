@@ -19,6 +19,7 @@ export interface RemoteSmmService {
   refill: boolean;
   cancel: boolean;
   dripfeed: boolean;
+  description?: string;
 }
 
 function assertSafePublicUrl(rawUrl: string): URL {
@@ -153,13 +154,15 @@ export async function fetchProviderServices(
     name: String(item.name ?? "Serviço sem nome"),
     type: String(item.type ?? "Default"),
     category: String(item.category ?? "Importados"),
-    rate: Number.parseFloat(String(item.rate ?? "0")) || 0,
-    min: Number.parseInt(String(item.min ?? "10"), 10) || 10,
-    max: Number.parseInt(String(item.max ?? "100000"), 10) || 100000,
-    refill: Boolean(item.refill),
-    cancel: Boolean(item.cancel),
-    dripfeed: Boolean(item.dripfeed),
-  }));
+    rate: Number(item.rate ?? NaN),
+    min: Number(item.min ?? NaN),
+    max: Number(item.max ?? NaN),
+    refill: item.refill === true || item.refill === "true" || item.refill === 1 || item.refill === "1",
+    cancel: item.cancel === true || item.cancel === "true" || item.cancel === 1 || item.cancel === "1",
+    dripfeed: item.dripfeed === true || item.dripfeed === "true" || item.dripfeed === 1 || item.dripfeed === "1",
+    description: typeof item.description === "string" ? item.description : undefined,
+  })).filter((item) => item.service && Number.isFinite(item.rate) && item.rate > 0 &&
+    Number.isInteger(item.min) && Number.isInteger(item.max) && item.min > 0 && item.max >= item.min);
 }
 
 export async function submitProviderOrder(

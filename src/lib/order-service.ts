@@ -6,6 +6,7 @@ import {
   fetchProviderOrderStatus,
   submitProviderOrder,
 } from "./smm-provider";
+import { cheapestPeakerrRoute, isLivePeakerr, usesPeakerrPricing } from "./peakerr-routing";
 import { getSiteSettings } from "./settings";
 import { isRealProvider, PROVIDER_FUNDS_ERROR, UNAVAILABLE_SERVICE_MESSAGE } from "./provider-guard";
 import { AppCurrency, getServiceMarketRate } from "./i18n";
@@ -40,7 +41,7 @@ export async function placeSingleOrder(params: PlaceOrderParams) {
     where: { id: params.serviceId },
     include: {
       provider: true,
-      category: { select: { network: true } },
+      category: { select: { network: true, name: true } },
       fallbacks: {
         where: { isActive: true },
         include: { provider: true },
@@ -53,11 +54,16 @@ export async function placeSingleOrder(params: PlaceOrderParams) {
     throw new Error("Serviço não encontrado ou indisponível no momento.");
   }
 
+  const peakerrProviders = usesPeakerrPricing(service)
+    ? (await prisma.provider.findMany({ where: { mode: "LIVE", isActive: true } })).filter(isLivePeakerr)
+    : [];
+  const peakerrPricing = peakerrProviders.length > 0;
+
   // Sem fornecedor real ligado a este serviço: não vende (e não cobra).
   const hasRealRoute =
     (isRealProvider(service.provider) && Boolean(service.providerServiceId)) ||
     service.fallbacks.some((fb) => isRealProvider(fb.provider) && Boolean(fb.providerServiceId));
-  if (!hasRealRoute) {
+  if (!peakerrPricing && !hasRealRoute) {
     throw new Error(UNAVAILABLE_SERVICE_MESSAGE);
   }
 
@@ -117,6 +123,15 @@ export async function placeSingleOrder(params: PlaceOrderParams) {
           )
         : effectiveServiceRateBrl;
 
+  const route = peakerrPricing
+    ? await cheapestPeakerrRoute(
+        service,
+        { link: params.link, quantity: effectiveQuantity, runs, interval },
+        peakerrProviders
+      )
+    : undefined;
+  if (peakerrPricing && !route) throw new Error(UNAVAILABLE_SERVICE_MESSAGE);
+
   const totals =
     service.type === "PACKAGE"
       ? {
@@ -127,7 +142,7 @@ export async function placeSingleOrder(params: PlaceOrderParams) {
         }
       : calculateOrderTotals({
           rate: effectiveMarketRateBrl,
-          providerRate: service.providerRate,
+          providerRate: route?.providerRateBrl ?? service.providerRate,
           quantity: effectiveQuantity,
           dripfeed: useDripfeed,
           runs,
@@ -174,14 +189,14 @@ export async function placeSingleOrder(params: PlaceOrderParams) {
       data: {
         userId: params.userId,
         serviceId: service.id,
-        providerId: service.providerId,
+        providerId: route?.provider.id ?? service.providerId,
         link: params.link.trim(),
         quantity: totalQuantity,
         charge,
         cost,
         profit,
         remains: totalQuantity,
-        status: "PENDING",
+        status: route ? "PROCESSING" : "PENDING",
         dripfeed: useDripfeed,
         runs,
         interval,
@@ -197,7 +212,7 @@ export async function placeSingleOrder(params: PlaceOrderParams) {
   });
 
   // Discover compatible backup services on OTHER active LIVE providers (auto-failover pool)
-  const autoCompatibleRows = await prisma.service.findMany({
+  const autoCompatibleRows = route ? [] : await prisma.service.findMany({
     where: {
       isActive: true,
       id: { not: service.id },
@@ -219,7 +234,7 @@ export async function placeSingleOrder(params: PlaceOrderParams) {
     take: 4,
   });
 
-  const candidates = buildDispatchCandidates({
+  const candidates = route ? [route] : buildDispatchCandidates({
     primary:
       service.provider && service.provider.isActive && service.providerServiceId
         ? { provider: service.provider, providerServiceId: service.providerServiceId }
@@ -974,10 +989,11 @@ export async function processDispatchQueue(limit = 25) {
       ],
     },
     include: {
-      user: { select: { name: true, email: true } },
+      user: { select: { name: true, email: true, role: true } },
       service: {
         include: {
           provider: true,
+          category: { select: { network: true, name: true } },
           fallbacks: { where: { isActive: true }, include: { provider: true } },
         },
       },
@@ -990,6 +1006,9 @@ export async function processDispatchQueue(limit = 25) {
     (o) => o.status === "PENDING" || PROVIDER_FUNDS_ERROR.test(o.lastError || "")
   );
 
+  const peakerrProviders = eligible.some((order) => usesPeakerrPricing(order.service))
+    ? (await prisma.provider.findMany({ where: { mode: "LIVE", isActive: true } })).filter(isLivePeakerr)
+    : [];
   const balanceCache = new Map<string, number | null>();
   const balanceOf = async (p: { id: string; name: string; apiUrl: string; apiKey: string; mode: string }) => {
     if (!balanceCache.has(p.id)) {
@@ -1005,7 +1024,17 @@ export async function processDispatchQueue(limit = 25) {
 
   for (const order of eligible.slice(0, limit)) {
     const svc = order.service;
-    const candidates = buildDispatchCandidates({
+    const peakerrPricing = peakerrProviders.length > 0 && usesPeakerrPricing(svc);
+    const runs = order.dripfeed ? order.runs ?? undefined : undefined;
+    const interval = runs ? order.interval ?? undefined : undefined;
+    const quantity = runs ? order.quantity / runs : order.quantity;
+    const route = peakerrPricing
+      ? await cheapestPeakerrRoute(svc, {
+          quantity, link: order.link, runs, interval,
+        }, peakerrProviders)
+      : undefined;
+    if (peakerrPricing && !route) continue;
+    const candidates = route ? [route] : buildDispatchCandidates({
       primary:
         svc.provider && svc.providerServiceId
           ? { provider: svc.provider, providerServiceId: svc.providerServiceId }
@@ -1027,7 +1056,7 @@ export async function processDispatchQueue(limit = 25) {
       const bal = await balanceOf(c.provider);
       const providerRow = c.provider as unknown as { currencyRate?: number };
       const rate = Math.max(0.01, providerRow.currencyRate ?? 1);
-      const needed = order.cost > 0 ? order.cost / rate : 0;
+      const needed = route ? order.quantity / 1000 * route.providerRate : Math.max(0, order.cost) / rate;
       if (bal !== null && bal > 0 && bal >= needed) funded.push(c);
     }
     if (funded.length === 0) {
@@ -1035,11 +1064,20 @@ export async function processDispatchQueue(limit = 25) {
       continue;
     }
 
+    // Claim paid orders before the external call so overlapping runs cannot send twice.
+    if (route) {
+      const claimed = await prisma.order.updateMany({
+        where: { id: order.id, providerOrderId: null, status: order.status, updatedAt: order.updatedAt },
+        data: { status: "PROCESSING", providerId: route.provider.id },
+      });
+      if (claimed.count === 0) continue;
+    }
+    const status = route ? { in: ["PROCESSING"] } : { in: ["FAILED", "PENDING"] };
     const dispatch = await executeDispatchWithFailover(funded, {
       link: order.link,
-      quantity: svc.type === "PACKAGE" ? undefined : order.quantity,
-      runs: order.runs ?? undefined,
-      interval: order.interval ?? undefined,
+      quantity: svc.type === "PACKAGE" ? undefined : quantity,
+      runs,
+      interval,
       comments: order.comments ?? undefined,
       username: order.username ?? undefined,
       answerNumber: order.answerNumber ?? undefined,
@@ -1055,11 +1093,15 @@ export async function processDispatchQueue(limit = 25) {
 
     if (dispatch.ok) {
       const updated = await prisma.order.updateMany({
-        where: { id: order.id, providerOrderId: null, status: { in: ["FAILED", "PENDING"] } },
+        where: { id: order.id, providerOrderId: null, status },
         data: {
           providerId: dispatch.providerId,
           providerOrderId: dispatch.providerOrderId,
           status: "PROCESSING",
+          ...(route && {
+            cost: round4(order.quantity / 1000 * route.providerRateBrl),
+            profit: order.user.role === "ADMIN" ? 0 : round4(order.charge - order.quantity / 1000 * route.providerRateBrl),
+          }),
           failoverUsed: dispatch.failoverUsed || order.failoverUsed,
           dispatchAttempts: JSON.stringify(attempts),
           lastError: null,
@@ -1085,8 +1127,8 @@ export async function processDispatchQueue(limit = 25) {
       }
     } else {
       failed += 1;
-      await prisma.order.update({
-        where: { id: order.id },
+      await prisma.order.updateMany({
+        where: { id: order.id, providerOrderId: null, status },
         data: {
           status: "FAILED",
           lastError: dispatch.lastError,

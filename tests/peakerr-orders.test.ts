@@ -1,0 +1,96 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { placeSingleOrder, processDispatchQueue } from "../src/lib/order-service";
+
+const { db } = vi.hoisted(() => ({
+  db: {
+    service: { findUnique: vi.fn(), findMany: vi.fn() },
+    provider: { findMany: vi.fn() },
+    user: { findUnique: vi.fn(), updateMany: vi.fn() },
+    order: { create: vi.fn(), update: vi.fn(), updateMany: vi.fn(), findMany: vi.fn() },
+    $transaction: vi.fn(),
+  },
+}));
+vi.mock("../src/lib/prisma", () => ({ prisma: db }));
+vi.mock("../src/lib/settings", () => ({ getSiteSettings: async () => ({ usdRate: 5, eurRate: 6 }) }));
+vi.mock("../src/lib/owner-alerts", () => ({
+  notifyOwnerOrderPlaced: vi.fn(async () => undefined),
+  notifyOwnerPaymentConfirmed: vi.fn(async () => undefined),
+}));
+
+const product = {
+  id: 8, name: "Curtidas Instagram Brasileiras", metricType: "likes",
+  type: "DEFAULT", isActive: true, category: { network: "instagram", name: "Instagram" },
+  providerId: "old", providerServiceId: "old-service", providerRate: 6, fallbacks: [],
+  rate: 10, min: 10, max: 10000, dripfeed: true, refill: false, refillDays: 0, cancel: false,
+};
+const request = { userId: "customer", serviceId: product.id, quantity: 1000, link: "https://www.instagram.com/p/abc/" };
+const offered = [
+  { service: "wrong-country", name: "IG Likes [USA] [10K/D] [Instant]", rate: "0.01" },
+  { service: "over-24h", name: "IG Likes [Brazil] [500/D] | Start: 0-1 hours | Speed: 500/D", rate: "0.05" },
+  { service: "best", name: "IG Likes [Brazil] [10K/D] [Instant]", rate: "0.50" },
+  { service: "expensive", name: "IG Likes [Brazil] [10K/D] [Instant]", rate: "0.75" },
+].map((service) => ({ category: "Instagram Likes", type: "Default", min: "10", max: "10000", dripfeed: true, ...service }));
+
+let providerIndex = 0;
+function useCatalog(entries: typeof offered) {
+  db.provider.findMany.mockResolvedValue([{
+    id: `peakerr-${++providerIndex}`, name: "Peakerr", mode: "LIVE", isActive: true,
+    currencyRate: 5, apiUrl: "https://peakerr.com/api/v2", apiKey: "test",
+  }]);
+  const submit = vi.fn();
+  vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit) => {
+    const params = new URLSearchParams(String(init.body));
+    const action = params.get("action");
+    if (action === "services") return Response.json(entries);
+    if (action === "balance") return Response.json({ balance: "0.60", currency: "USD" });
+    if (action === "add") {
+      submit(Object.fromEntries(params));
+      return Response.json({ order: "remote-1" });
+    }
+    throw new Error("Unexpected action");
+  }));
+  return submit;
+}
+
+describe("Peakerr order dispatch", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    db.service.findUnique.mockResolvedValue(product);
+    db.user.findUnique.mockResolvedValue({ id: "customer", status: "ACTIVE", role: "USER" });
+    db.user.updateMany.mockResolvedValue({ count: 1 });
+    db.order.create.mockImplementation(async ({ data }) => ({ ...data, id: 9, service: product }));
+    db.order.update.mockImplementation(async ({ data }) => ({ ...data, id: 9, service: product }));
+    db.order.updateMany.mockResolvedValue({ count: 1 });
+    db.$transaction.mockImplementation((fn) => fn(db));
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("dispatches the selected Peakerr SKU and records its cost without changing the customer price", async () => {
+    const submit = useCatalog(offered);
+    await placeSingleOrder(request);
+    expect(db.order.create.mock.calls[0][0].data).toMatchObject({ charge: 10, cost: 2.5, profit: 7.5, status: "PROCESSING" });
+    expect(submit).toHaveBeenCalledOnce();
+    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ service: "best", quantity: "1000" }));
+  });
+
+  it("rejects before charging when all available SKUs fail the requested country or SLA", async () => {
+    const submit = useCatalog(offered.slice(0, 2));
+    await expect(placeSingleOrder(request)).rejects.toThrow("nenhum valor foi cobrado");
+    expect(db.$transaction).not.toHaveBeenCalled();
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it("calculates retry funding at the current rate and claims the order before dispatching", async () => {
+    db.order.findMany.mockResolvedValue([{
+      ...request, id: 9, status: "FAILED", lastError: "insufficient funds", updatedAt: new Date(),
+      providerOrderId: null, dripfeed: true, quantity: 1000, runs: 2, interval: 30,
+      charge: 10, cost: 6, user: { role: "USER" }, service: product,
+    }]);
+    const submit = useCatalog(offered);
+    const result = await processDispatchQueue();
+    expect(result.dispatched).toBe(1);
+    expect(db.order.updateMany.mock.invocationCallOrder[0]).toBeLessThan(submit.mock.invocationCallOrder[0]);
+    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ service: "best", quantity: "500", runs: "2" }));
+    expect(db.order.updateMany.mock.calls[1][0].data).toMatchObject({ cost: 2.5, profit: 7.5 });
+  });
+});
