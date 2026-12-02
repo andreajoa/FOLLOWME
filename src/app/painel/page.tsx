@@ -74,7 +74,7 @@ export default async function PanelHomePage({
         descriptionEn: s.descriptionEn,
         rate: s.rate,
         rateUsd: s.rateUsd,
-        providerRate: s.providerRate,
+        providerRate: 0, // custo do fornecedor nunca vai para o navegador do cliente
         min: s.min,
         max: s.max,
         averageTime: s.averageTime,

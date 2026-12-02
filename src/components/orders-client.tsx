@@ -312,7 +312,8 @@ export function OrdersClient({ initialOrders }: { initialOrders: ClientOrderRow[
                           o.deliveredPercent ??
                           (o.quantity > 0 ? Math.round((delivered / o.quantity) * 100) : 0);
                         const done = o.status === "COMPLETED";
-                        const waiting = o.status === "PENDING" || (delivered === 0 && !done);
+                        const waiting = !done && delivered === 0 && o.status !== "IN_PROGRESS" && o.status !== "PARTIAL" && o.status !== "CANCELED";
+                        const started = !done && delivered === 0 && o.status === "IN_PROGRESS";
                         return (
                           <div className="min-w-[150px]">
                             <div className={`font-bold ${done ? "text-[#34D399]" : "text-[#F4F5F6]"}`}>
@@ -328,9 +329,15 @@ export function OrdersClient({ initialOrders }: { initialOrders: ClientOrderRow[
                             <div className="mt-1 text-[10px] text-[#98A0AD]">
                               {done
                                 ? "Entrega concluída (100%)"
-                                : waiting
-                                  ? "Na fila · a entrega começa em instantes"
-                                  : `${pct}% · faltam ${formatInt(Math.max(0, o.quantity - delivered))}`}
+                                : o.status === "CANCELED"
+                                  ? "Pedido cancelado · valor devolvido ao saldo"
+                                  : o.status === "PARTIAL"
+                                    ? `Entrega parcial · ${formatInt(Math.max(0, o.quantity - delivered))} não entregues foram devolvidos ao saldo`
+                                    : started
+                                      ? "Entrega iniciada · contagem chegando"
+                                      : waiting
+                                        ? "Na fila · a entrega começa em instantes"
+                                        : `${pct}% · faltam ${formatInt(Math.max(0, o.quantity - delivered))}`}
                             </div>
                             {o.startCount > 0 && (
                               <div className="text-[10px] text-[#68707E]">

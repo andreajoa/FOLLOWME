@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { toClientSubscription } from "@/lib/client-order";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
@@ -32,7 +33,7 @@ export async function GET() {
     take: 100,
   });
 
-  return NextResponse.json({ subscriptions });
+  return NextResponse.json({ subscriptions: subscriptions.map((s) => toClientSubscription(s)) });
 }
 
 export async function POST(req: NextRequest) {
@@ -73,7 +74,7 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json(
-      { subscription, balance: refreshed?.balance ?? user.balance },
+      { subscription: toClientSubscription(subscription), balance: refreshed?.balance ?? user.balance },
       { status: 201 }
     );
   } catch (err) {
