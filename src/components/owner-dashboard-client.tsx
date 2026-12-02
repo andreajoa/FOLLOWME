@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
@@ -43,14 +43,106 @@ import {
   PAYMENT_METHOD_LABELS,
 } from "@/lib/format";
 import { StatusBadge } from "./status-badge";
+import {
+  INTEL_TAB_ICON,
+  LIVE_TAB_ICON,
+  LiveVisitorsPanel,
+  VisitorIntelPanel,
+} from "./visitor-intel-panels";
 
 type RangeOption = "day" | "month" | "year";
 type DashboardTab =
+  | "live"
+  | "visitors"
+  | "customers"
   | "overview"
   | "orders"
   | "payments"
   | "failover"
   | "notifications";
+
+interface DashboardCustomer {
+  id: string;
+  name: string;
+  username: string;
+  email: string;
+  whatsapp: string | null;
+  locale: string;
+  currency: string;
+  accountStatus: string;
+  balanceBrl: number;
+  createdAt: string;
+  createdAtBrt: string;
+  paymentStatus: "PAID" | "PENDING" | "ABANDONED" | "NONE";
+  paidCount: number;
+  totalPaidBrl: number;
+  paymentMethods: string[];
+  lastPaidAtBrt: string | null;
+  lastAttemptAtBrt: string | null;
+  signupSource?: string | null;
+  signupLandingPath?: string | null;
+  signupPlace?: string | null;
+  signupCity?: string | null;
+  signupDevice?: string | null;
+  lastSeenBrt?: string | null;
+  ordersCount: number;
+  totalOrderedBrl: number;
+  payments: Array<{
+    id: string;
+    amount: number;
+    amountBrl: number;
+    currency: string;
+    method: string;
+    status: string;
+    whenBrt: string;
+  }>;
+  products: Array<{
+    id: number;
+    serviceName: string;
+    network: string;
+    quantity: number;
+    chargeBrl: number;
+    status: string;
+    profileHandle: string;
+    createdAtBrt: string;
+  }>;
+  subscriptions: Array<{
+    id: number;
+    serviceName: string;
+    username: string;
+    status: string;
+    createdAtBrt: string;
+  }>;
+}
+
+interface CustomersSummary {
+  totalSignups: number;
+  signupsDay: number;
+  signupsMonth: number;
+  signupsRange: number;
+  payingCustomers: number;
+  pendingCustomers: number;
+  notPaidCustomers: number;
+  totalPaidBrl: number;
+  listed: number;
+}
+
+const CUSTOMER_PAYMENT_META: Record<
+  DashboardCustomer["paymentStatus"],
+  { label: string; tone: "emerald" | "amber" | "red" | "zinc" }
+> = {
+  PAID: { label: "Pagou", tone: "emerald" },
+  PENDING: { label: "Pagamento pendente", tone: "amber" },
+  ABANDONED: { label: "Desistiu do pagamento", tone: "red" },
+  NONE: { label: "Só se inscreveu", tone: "zinc" },
+};
+
+const CUSTOMER_FILTERS = [
+  { value: "ALL", label: "Todos" },
+  { value: "PAID", label: "Pagaram" },
+  { value: "NOT_PAID", label: "Ainda não pagaram" },
+  { value: "PENDING", label: "Pendentes" },
+] as const;
 
 interface DispatchAttempt {
   providerId: string;
@@ -255,6 +347,8 @@ interface OverviewPayload {
   fallbacks: DashboardFallback[];
   services: DashboardServiceOption[];
   notifications: DashboardNotification[];
+  customers?: DashboardCustomer[];
+  customersSummary?: CustomersSummary;
   channels: {
     ownerPhone: string;
     ownerEmails: string[];
@@ -342,6 +436,10 @@ export function OwnerDashboardClient() {
   );
   const [copiedKey, setCopiedKey] = useState<string>("");
   const [expandedOrderId, setExpandedOrderId] = useState<number | null>(null);
+  const [customerSearch, setCustomerSearch] = useState("");
+  const [customerFilter, setCustomerFilter] =
+    useState<(typeof CUSTOMER_FILTERS)[number]["value"]>("ALL");
+  const [expandedCustomerId, setExpandedCustomerId] = useState<string | null>(null);
 
   // Test alert state
   const [testingAlert, setTestingAlert] = useState(false);
@@ -971,6 +1069,24 @@ export function OwnerDashboardClient() {
       >
         {[
           {
+            id: "live" as DashboardTab,
+            label: "Ao Vivo",
+            icon: LIVE_TAB_ICON,
+            badge: "LIVE",
+          },
+          {
+            id: "visitors" as DashboardTab,
+            label: "Visitantes & Cidades",
+            icon: INTEL_TAB_ICON,
+            badge: formatInt(data.traffic.range.visitors),
+          },
+          {
+            id: "customers" as DashboardTab,
+            label: "Inscritos & Clientes",
+            icon: Users,
+            badge: `${data.customersSummary?.payingCustomers ?? 0}/${data.customersSummary?.totalSignups ?? 0}`,
+          },
+          {
             id: "overview" as DashboardTab,
             label: "Tráfego, Cliques & Funil",
             icon: Activity,
@@ -1031,6 +1147,288 @@ export function OwnerDashboardClient() {
           );
         })}
       </nav>
+
+      {/* ═══════════════════════ AO VIVO ═══════════════════════ */}
+      {tab === "live" && <LiveVisitorsPanel />}
+
+      {/* ═══════════════════════ VISITANTES & CIDADES ═══════════════════════ */}
+      {tab === "visitors" && <VisitorIntelPanel range={range} />}
+
+      {/* ═══════════════════════ TAB 0: INSCRITOS & CLIENTES ═══════════════════════ */}
+      {tab === "customers" && (() => {
+        const all = data.customers ?? [];
+        const summary = data.customersSummary;
+        const q = customerSearch.trim().toLowerCase();
+        const list = all.filter((c) => {
+          if (customerFilter === "PAID" && c.paymentStatus !== "PAID") return false;
+          if (customerFilter === "NOT_PAID" && c.paymentStatus === "PAID") return false;
+          if (customerFilter === "PENDING" && c.paymentStatus !== "PENDING") return false;
+          if (!q) return true;
+          return [c.name, c.username, c.email, c.whatsapp || ""]
+            .concat(c.products.map((p) => p.serviceName), [c.signupPlace || "", c.signupSource || ""])
+            .some((v) => v.toLowerCase().includes(q));
+        });
+        return (
+          <div className="space-y-5">
+            <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+              {[
+                { label: "Inscritos (total)", value: formatInt(summary?.totalSignups ?? 0), tone: "text-white" },
+                { label: "Inscritos hoje", value: formatInt(summary?.signupsDay ?? 0), tone: "text-[#38BDF8]" },
+                { label: "Já pagaram", value: formatInt(summary?.payingCustomers ?? 0), tone: "text-[#34D399]" },
+                { label: "Ainda não pagaram", value: formatInt(summary?.notPaidCustomers ?? 0), tone: "text-[#FBBF24]" },
+                { label: "Total recebido", value: formatBRL(summary?.totalPaidBrl ?? 0), tone: "text-[#34D399]" },
+              ].map((kpi) => (
+                <div key={kpi.label} className="rounded-2xl border border-[#2e244d] bg-[#16102b] p-4">
+                  <div className="font-mono text-[10px] uppercase tracking-widest text-[#9d92ba]">
+                    {kpi.label}
+                  </div>
+                  <div className={`mt-1 text-xl font-bold tabular-nums ${kpi.tone}`}>{kpi.value}</div>
+                </div>
+              ))}
+            </div>
+
+            <div className="rounded-2xl border border-[#2e244d] bg-[#16102b] overflow-hidden">
+              <div className="p-5 border-b border-[#281f45] flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+                <div>
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-[#38BDF8]">
+                    Cadastros do site · mais recentes primeiro
+                  </span>
+                  <h2 className="mt-0.5 text-base font-bold text-white">
+                    Quem se inscreveu, se pagou, quanto, como e o que contratou
+                  </h2>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8b80a6]" />
+                    <input
+                      value={customerSearch}
+                      onChange={(e) => setCustomerSearch(e.target.value)}
+                      placeholder="Nome, e-mail, cidade ou produto"
+                      className="h-9 w-64 rounded-lg border border-[#2e244d] bg-[#120d24] pl-8 pr-3 font-mono text-xs text-white placeholder:text-[#7d7299] focus:border-[#7c3ee9] focus:outline-none"
+                    />
+                  </div>
+                  {CUSTOMER_FILTERS.map((f) => (
+                    <button
+                      key={f.value}
+                      type="button"
+                      onClick={() => setCustomerFilter(f.value)}
+                      className={`h-9 rounded-lg border px-3 font-mono text-[11px] font-semibold cursor-pointer ${
+                        customerFilter === f.value
+                          ? "border-[#f8d449] bg-[#f8d449] text-[#110c21]"
+                          : "border-[#2e244d] bg-[#120d24] text-[#c9bfe3] hover:border-[#7c3ee9]"
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-[#281f45] bg-[#120d24] font-mono text-[10px] uppercase text-[#9d92ba]">
+                    <tr>
+                      <th className="px-4 py-3">Cliente · E-mail</th>
+                      <th className="px-4 py-3">Inscrito em (BRT)</th>
+                      <th className="px-4 py-3">Origem · Cidade</th>
+                      <th className="px-4 py-3">Pagou?</th>
+                      <th className="px-4 py-3 text-right">Quanto Pagou</th>
+                      <th className="px-4 py-3">Forma de Pagamento</th>
+                      <th className="px-4 py-3">Produto Contratado</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#241b40]">
+                    {list.map((c) => {
+                      const st = CUSTOMER_PAYMENT_META[c.paymentStatus];
+                      const expanded = expandedCustomerId === c.id;
+                      const lastProduct = c.products[0];
+                      return (
+                        <Fragment key={c.id}>
+                          <tr
+                            onClick={() => setExpandedCustomerId(expanded ? null : c.id)}
+                            className="cursor-pointer hover:bg-[#1e1638]/70"
+                          >
+                            <td className="px-4 py-3.5">
+                              <div className="font-semibold text-white">{c.name}</div>
+                              <div className="flex items-center gap-1.5 font-mono text-[11px] text-[#b7afc9]">
+                                {c.email}
+                                <button
+                                  type="button"
+                                  title="Copiar e-mail"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    navigator.clipboard?.writeText(c.email).catch(() => {});
+                                    setCopiedKey(`cust-${c.id}`);
+                                  }}
+                                  className="text-[#8b80a6] hover:text-white cursor-pointer"
+                                >
+                                  {copiedKey === `cust-${c.id}` ? (
+                                    <Check className="h-3 w-3" />
+                                  ) : (
+                                    <Copy className="h-3 w-3" />
+                                  )}
+                                </button>
+                              </div>
+                              <div className="font-mono text-[10px] text-[#7d7299]">
+                                @{c.username}
+                                {c.whatsapp ? ` · WhatsApp ${c.whatsapp}` : ""}
+                              </div>
+                            </td>
+                            <td className="px-4 py-3.5 font-mono text-[11px] tabular-nums text-white">
+                              {c.createdAtBrt}
+                              {c.lastSeenBrt && (
+                                <div className="text-[10px] text-[#8b80a6]">Visto: {c.lastSeenBrt}</div>
+                              )}
+                            </td>
+                            <td className="px-4 py-3.5">
+                              {c.signupSource || c.signupPlace ? (
+                                <div>
+                                  <div className="font-mono text-[11px] text-[#e5d4ff]">
+                                    {c.signupSource || "—"}
+                                  </div>
+                                  <div className="text-[11px] text-white">{c.signupPlace || ""}</div>
+                                  {c.signupLandingPath && (
+                                    <div className="font-mono text-[10px] text-[#38BDF8]">
+                                      entrou por {c.signupLandingPath}
+                                    </div>
+                                  )}
+                                </div>
+                              ) : (
+                                <span className="font-mono text-[10px] text-[#7d7299]">
+                                  Cadastro anterior ao rastreio
+                                </span>
+                              )}
+                            </td>
+                            <td className="px-4 py-3.5">
+                              <StatusBadge label={st.label} tone={st.tone} />
+                              {c.paymentStatus !== "PAID" && c.lastAttemptAtBrt && (
+                                <div className="mt-1 font-mono text-[10px] text-[#8b80a6]">
+                                  Tentou em {c.lastAttemptAtBrt}
+                                </div>
+                              )}
+                            </td>
+                            <td className="px-4 py-3.5 text-right font-mono tabular-nums">
+                              <div className={`font-bold ${c.totalPaidBrl > 0 ? "text-[#34D399]" : "text-[#7d7299]"}`}>
+                                {formatBRL(c.totalPaidBrl)}
+                              </div>
+                              {c.paidCount > 0 && (
+                                <div className="text-[10px] text-[#9d92ba]">
+                                  {c.paidCount} pagamento{c.paidCount > 1 ? "s" : ""} · último {c.lastPaidAtBrt}
+                                </div>
+                              )}
+                            </td>
+                            <td className="px-4 py-3.5 font-mono text-[11px] text-[#e5d4ff]">
+                              {c.paymentMethods.length > 0
+                                ? c.paymentMethods.map((m) => PAYMENT_METHOD_LABELS[m] || m).join(" · ")
+                                : "—"}
+                            </td>
+                            <td className="px-4 py-3.5">
+                              {lastProduct ? (
+                                <div>
+                                  <div className="font-medium text-white max-w-[280px] truncate">
+                                    {lastProduct.serviceName}
+                                  </div>
+                                  <div className="font-mono text-[11px] text-[#38BDF8]">
+                                    {formatInt(lastProduct.quantity)} unid. · {formatBRL(lastProduct.chargeBrl)}
+                                    {c.ordersCount > 1 ? ` · +${c.ordersCount - 1} pedido(s)` : ""}
+                                  </div>
+                                </div>
+                              ) : c.subscriptions[0] ? (
+                                <div className="font-medium text-white">
+                                  Assinatura · {c.subscriptions[0].serviceName}
+                                </div>
+                              ) : (
+                                <span className="font-mono text-[11px] text-[#7d7299]">
+                                  {c.paymentStatus === "PAID"
+                                    ? `Ainda não contratou · saldo ${formatBRL(c.balanceBrl)}`
+                                    : "Nenhum produto ainda"}
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                          {expanded && (
+                            <tr className="bg-[#120d24]">
+                              <td colSpan={7} className="px-4 py-4">
+                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                                  <div>
+                                    <div className="mb-2 font-mono text-[10px] uppercase tracking-widest text-[#34D399]">
+                                      Pagamentos ({c.payments.length})
+                                    </div>
+                                    {c.payments.length === 0 && (
+                                      <div className="font-mono text-[11px] text-[#7d7299]">Nenhuma tentativa de pagamento.</div>
+                                    )}
+                                    <ul className="space-y-1.5">
+                                      {c.payments.map((p) => {
+                                        const ps = DEPOSIT_STATUS_META[p.status] || { label: p.status, tone: "zinc" as const };
+                                        return (
+                                          <li key={p.id} className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-[#c9bfe3]">
+                                            <span className="font-bold text-white tabular-nums">{formatBRL(p.amountBrl)}</span>
+                                            {p.currency !== "BRL" && <span>({p.currency} {p.amount.toFixed(2)})</span>}
+                                            <span>{PAYMENT_METHOD_LABELS[p.method] || p.method}</span>
+                                            <StatusBadge label={ps.label} tone={ps.tone} />
+                                            <span className="text-[#8b80a6]">{p.whenBrt}</span>
+                                          </li>
+                                        );
+                                      })}
+                                    </ul>
+                                  </div>
+                                  <div>
+                                    <div className="mb-2 font-mono text-[10px] uppercase tracking-widest text-[#38BDF8]">
+                                      Produtos contratados ({c.ordersCount}) · {formatBRL(c.totalOrderedBrl)}
+                                    </div>
+                                    {c.products.length === 0 && c.subscriptions.length === 0 && (
+                                      <div className="font-mono text-[11px] text-[#7d7299]">Nenhum pedido ainda.</div>
+                                    )}
+                                    <ul className="space-y-1.5">
+                                      {c.products.map((p) => {
+                                        const os = ORDER_STATUS_META[p.status] || { label: p.status, tone: "zinc" as const };
+                                        return (
+                                          <li key={p.id} className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-[#c9bfe3]">
+                                            <span className="text-white">#{p.id} · {p.serviceName}</span>
+                                            <span>{formatInt(p.quantity)} unid.</span>
+                                            <span className="font-bold text-white">{formatBRL(p.chargeBrl)}</span>
+                                            <StatusBadge label={os.label} tone={os.tone} />
+                                            <span className="text-[#38BDF8]">{p.profileHandle}</span>
+                                            <span className="text-[#8b80a6]">{p.createdAtBrt}</span>
+                                          </li>
+                                        );
+                                      })}
+                                      {c.subscriptions.map((sub) => (
+                                        <li key={`sub-${sub.id}`} className="font-mono text-[11px] text-[#c9bfe3]">
+                                          Assinatura · <span className="text-white">{sub.serviceName}</span> · @{sub.username} · {sub.status} · {sub.createdAtBrt}
+                                        </li>
+                                      ))}
+                                    </ul>
+                                    <div className="mt-3 font-mono text-[10px] text-[#8b80a6]">
+                                      Saldo atual na conta: {formatBRL(c.balanceBrl)} · idioma {c.locale} · moeda {c.currency}
+                                    </div>
+                                  </div>
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                        </Fragment>
+                      );
+                    })}
+                    {list.length === 0 && (
+                      <tr>
+                        <td colSpan={7} className="px-4 py-10 text-center font-mono text-xs text-[#8b80a6]">
+                          {all.length === 0 ? "Ninguém se inscreveu ainda." : "Nenhum cliente com esse filtro."}
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              {summary && summary.totalSignups > summary.listed && (
+                <div className="border-t border-[#281f45] px-4 py-2.5 font-mono text-[10px] text-[#8b80a6]">
+                  Mostrando os {summary.listed} cadastros mais recentes de {formatInt(summary.totalSignups)}.
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* ═══════════════════════ TAB 1: OVERVIEW (TRAFFIC, CLICKS, FUNNEL) ═══════════════════════ */}
       {tab === "overview" && (

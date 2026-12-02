@@ -183,6 +183,31 @@ export async function retrieveStripeCheckoutSession(
   );
 }
 
+/**
+ * Descobre qual forma de pagamento o cliente realmente usou numa sessão paga
+ * (útil quando o checkout ofereceu Cartão + Pix). Retorna STRIPE_CARD,
+ * STRIPE_PIX ou null se não for possível identificar.
+ */
+export async function resolveStripePaidMethod(
+  paymentIntentId: string | null | undefined
+): Promise<"STRIPE_CARD" | "STRIPE_PIX" | null> {
+  if (!paymentIntentId || !paymentIntentId.startsWith("pi_")) return null;
+  const pi = await stripeApiRequest<{
+    payment_method_types?: string[];
+    latest_charge?: { payment_method_details?: { type?: string } } | string | null;
+  }>(
+    `/payment_intents/${encodeURIComponent(paymentIntentId)}?expand[]=latest_charge`,
+    { method: "GET" }
+  );
+  const charge = typeof pi.latest_charge === "object" ? pi.latest_charge : null;
+  const used =
+    charge?.payment_method_details?.type ||
+    (pi.payment_method_types?.length === 1 ? pi.payment_method_types[0] : "");
+  if (used === "card") return "STRIPE_CARD";
+  if (used === "pix") return "STRIPE_PIX";
+  return null;
+}
+
 export function verifyStripeWebhookSignature(
   rawBody: string,
   signatureHeader: string | null,

@@ -79,6 +79,59 @@ export function AnalyticsTracker() {
     const sessionId = getOrCreateId(window.sessionStorage, SESSION_KEY);
     const searchParams = new URLSearchParams(window.location.search);
 
+    // Cookie com o id do visitante: liga o visitante anônimo ao cadastro/login (origem e cidade do inscrito).
+    try {
+      const secure = window.location.protocol === "https:" ? "; Secure" : "";
+      document.cookie = `fm_vid=${encodeURIComponent(visitorId)}; path=/; max-age=31536000; SameSite=Lax${secure}`;
+    } catch {
+      // cookies bloqueados: segue só com o localStorage
+    }
+
+    // Engajamento: tempo ativo na página (só com a aba visível) e profundidade de rolagem.
+    const pagePath = pathname;
+    let activeMs = 0;
+    let visibleSince: number | null = document.visibilityState === "visible" ? Date.now() : null;
+    let maxScroll = 0;
+    const measureScroll = () => {
+      const doc = document.documentElement;
+      const scrollable = Math.max(1, doc.scrollHeight - window.innerHeight);
+      const pct = Math.min(100, Math.round((window.scrollY / scrollable) * 100));
+      if (doc.scrollHeight <= window.innerHeight + 4) {
+        maxScroll = 100;
+      } else if (pct > maxScroll) {
+        maxScroll = pct;
+      }
+    };
+    measureScroll();
+    const flushEngagement = () => {
+      const now = Date.now();
+      if (visibleSince !== null) {
+        activeMs += now - visibleSince;
+        visibleSince = now;
+      }
+      if (activeMs < 1000) return;
+      sendEvent({
+        eventType: "ENGAGEMENT",
+        visitorId,
+        sessionId,
+        path: pagePath,
+        durationMs: Math.round(activeMs),
+        scrollDepth: maxScroll,
+      });
+      activeMs = 0;
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        flushEngagement();
+        visibleSince = null;
+      } else {
+        visibleSince = Date.now();
+      }
+    };
+    window.addEventListener("scroll", measureScroll, { passive: true });
+    document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("pagehide", flushEngagement);
+
     if (lastTrackedPath.current !== pathname) {
       lastTrackedPath.current = pathname;
       sendEvent({
@@ -121,6 +174,10 @@ export function AnalyticsTracker() {
     document.addEventListener("click", handleClick, { capture: true, passive: true });
     return () => {
       document.removeEventListener("click", handleClick, { capture: true });
+      window.removeEventListener("scroll", measureScroll);
+      document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("pagehide", flushEngagement);
+      flushEngagement();
     };
   }, [pathname]);
 
