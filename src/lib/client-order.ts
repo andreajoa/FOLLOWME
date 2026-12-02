@@ -24,8 +24,11 @@ type OrderLike<S = unknown> = {
 /** Quantas unidades já foram entregues (0..quantidade). */
 export function deliveredCount(o: { quantity: number; remains: number; status: string }): number {
   if (o.status === "COMPLETED") return o.quantity;
-  if (o.status === "PENDING" || o.status === "FAILED") return 0;
-  const remains = Math.min(Math.max(o.remains, 0), o.quantity);
+  if (o.status === "PENDING" || o.status === "FAILED" || o.status === "CANCELED") return 0;
+  // "remains" 0 antes da conclusão costuma ser "ainda não informado" pelo fornecedor:
+  // nunca mostrar como entregue o que não foi confirmado.
+  if (o.remains <= 0) return 0;
+  const remains = Math.min(o.remains, o.quantity);
   return o.quantity - remains;
 }
 
@@ -38,7 +41,7 @@ export function toClientOrder<S>(o: OrderLike<S>) {
     quantity: o.quantity,
     charge: o.charge,
     startCount: o.startCount,
-    remains: status === "COMPLETED" ? 0 : Math.min(Math.max(o.remains, 0), o.quantity),
+    remains: status === "COMPLETED" ? 0 : o.quantity - delivered,
     delivered,
     deliveredPercent: o.quantity > 0 ? Math.round((delivered / o.quantity) * 100) : 0,
     status,
@@ -51,5 +54,36 @@ export function toClientOrder<S>(o: OrderLike<S>) {
     updatedAt:
       o.updatedAt instanceof Date ? o.updatedAt.toISOString() : (o.updatedAt ?? null),
     service: o.service,
+  };
+}
+
+/** Assinatura como o CLIENTE pode ver (sem fornecedor nem ID externo). */
+export function toClientSubscription<S>(sub: {
+  id: number;
+  username: string;
+  min: number;
+  max: number;
+  posts: number | null;
+  oldPosts: number;
+  delay: number;
+  expiry: Date | null;
+  postsDelivered: number;
+  status: string;
+  createdAt: Date;
+  service?: S;
+}) {
+  return {
+    id: sub.id,
+    username: sub.username,
+    min: sub.min,
+    max: sub.max,
+    posts: sub.posts,
+    oldPosts: sub.oldPosts,
+    delay: sub.delay,
+    expiry: sub.expiry ? sub.expiry.toISOString() : null,
+    postsDelivered: sub.postsDelivered,
+    status: sub.status,
+    createdAt: sub.createdAt.toISOString(),
+    ...(sub.service !== undefined ? { service: sub.service } : {}),
   };
 }

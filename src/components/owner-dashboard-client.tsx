@@ -2844,7 +2844,7 @@ export function OwnerDashboardClient() {
                   type="text"
                   value={linkExternalId}
                   onChange={(e) => setLinkExternalId(e.target.value)}
-                  placeholder="ID do pedido no fornecedor (ex: 81950933)"
+                  placeholder="ID do pedido no fornecedor (ex: 12345678)"
                   className="input-terminal h-10 flex-1 px-3 font-mono text-xs"
                 />
                 <button

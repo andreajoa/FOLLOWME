@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { toClientSubscription } from "@/lib/client-order";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
@@ -46,5 +47,5 @@ export async function PATCH(
     data: { status: parsed.data.status },
   });
 
-  return NextResponse.json({ subscription: updated });
+  return NextResponse.json({ subscription: toClientSubscription(updated) });
 }
