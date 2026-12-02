@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { toClientOrder } from "@/lib/client-order";
+import { syncActiveOrdersWithProviders, placeSingleOrder } from "@/lib/order-service";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser, getRequestPreferences } from "@/lib/auth";
-import { placeSingleOrder } from "@/lib/order-service";
 
 const createOrderSchema = z.object({
   serviceId: z.coerce.number().int().positive(),
@@ -25,6 +25,12 @@ export async function GET(req: NextRequest) {
 
   const status = req.nextUrl.searchParams.get("status")?.trim().toUpperCase();
   const q = req.nextUrl.searchParams.get("q")?.trim().toLowerCase() ?? "";
+
+  // Acompanhamento ao vivo: consulta o andamento real dos pedidos ativos deste cliente
+  // (no máximo 1 consulta por pedido a cada 15 s), antes de responder.
+  if (req.nextUrl.searchParams.get("live") === "1") {
+    await syncActiveOrdersWithProviders(10, { userId: user.id, staleMs: 15_000 }).catch(() => null);
+  }
 
   const orders = await prisma.order.findMany({
     where: {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -63,6 +63,42 @@ export function OrdersClient({ initialOrders }: { initialOrders: ClientOrderRow[
   const [notice, setNotice] = useState<{ type: "ok" | "err"; text: string } | null>(
     null
   );
+  const [lastSync, setLastSync] = useState<number>(() => Date.now());
+  const [now, setNow] = useState<number>(() => Date.now());
+
+  const hasActive = orders.some((o) =>
+    ["PENDING", "PROCESSING", "IN_PROGRESS"].includes(o.status)
+  );
+
+  // Acompanhamento ao vivo: enquanto houver pedido em andamento, busca o
+  // andamento real a cada 15 s (só com a aba visível).
+  const refreshLive = useCallback(async () => {
+    try {
+      const res = await fetch("/api/orders?live=1", { cache: "no-store" });
+      if (!res.ok) return;
+      const json = (await res.json().catch(() => null)) as { orders?: ClientOrderRow[] } | null;
+      if (json?.orders) {
+        setOrders(json.orders);
+        setLastSync(Date.now());
+      }
+    } catch {
+      // sem conexão: tenta de novo no próximo ciclo
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!hasActive) return;
+    refreshLive();
+    const id = setInterval(() => {
+      if (document.visibilityState === "visible") refreshLive();
+    }, 15000);
+    return () => clearInterval(id);
+  }, [hasActive, refreshLive]);
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -134,6 +170,19 @@ export function OrdersClient({ initialOrders }: { initialOrders: ClientOrderRow[
           <h1 className="mt-1 font-[family-name:var(--font-display)] text-2xl sm:text-3xl font-bold">
             Meus Pedidos
           </h1>
+          <div className="mt-1.5 flex items-center gap-2 font-mono text-[11px] text-[#98A0AD]">
+            {hasActive ? (
+              <>
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#34D399] opacity-75" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[#34D399]" />
+                </span>
+                Ao vivo · atualizado há {Math.max(0, Math.round((now - lastSync) / 1000))}s · atualiza sozinho a cada 15s
+              </>
+            ) : (
+              <>Todos os pedidos finalizados.</>
+            )}
+          </div>
         </div>
         <Link
           href="/painel"

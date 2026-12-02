@@ -830,12 +830,17 @@ export async function cancelAndRefundOrder(
   });
 }
 
-export async function syncActiveOrdersWithProviders(limit = 50) {
+export async function syncActiveOrdersWithProviders(
+  limit = 50,
+  opts: { userId?: string; staleMs?: number } = {}
+) {
   const activeOrders = await prisma.order.findMany({
     where: {
       status: { in: ["PENDING", "PROCESSING", "IN_PROGRESS"] },
       providerOrderId: { not: null },
       provider: { isActive: true, mode: "LIVE" },
+      ...(opts.userId ? { userId: opts.userId } : {}),
+      ...(opts.staleMs ? { updatedAt: { lt: new Date(Date.now() - opts.staleMs) } } : {}),
     },
     include: { provider: true },
     orderBy: { updatedAt: "asc" },
