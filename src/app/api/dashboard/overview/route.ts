@@ -17,6 +17,7 @@ import type { DispatchAttemptRecord } from "@/lib/failover";
 import { resolveStripePaidMethod, retrieveStripeCheckoutSession } from "@/lib/stripe";
 import { ensureAnalyticsColumns } from "@/lib/visitor-intel";
 import { describePlace, describeSource } from "@/lib/visitor-dashboard";
+import { deliveredCount } from "@/lib/client-order";
 
 export const dynamic = "force-dynamic";
 
@@ -374,6 +375,9 @@ export async function GET(req: NextRequest) {
           charge: true,
           status: true,
           link: true,
+          remains: true,
+          startCount: true,
+          updatedAt: true,
           createdAt: true,
           service: { select: { name: true, category: { select: { network: true } } } },
         },
@@ -522,6 +526,10 @@ export async function GET(req: NextRequest) {
         quantity: o.quantity,
         chargeBrl: Number(o.charge.toFixed(2)),
         status: o.status,
+        delivered: deliveredCount(o),
+        remains: o.status === "COMPLETED" ? 0 : Math.min(Math.max(o.remains, 0), o.quantity),
+        startCount: o.startCount,
+        statusUpdatedAtBrt: formatBrtDateTime(o.updatedAt),
         profileHandle: extractProfileHandle(o.link),
         createdAtBrt: formatBrtDateTime(o.createdAt),
       })),

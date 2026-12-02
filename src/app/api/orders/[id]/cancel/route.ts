@@ -24,7 +24,10 @@ export async function POST(
       where: { id: user.id },
       select: { balance: true },
     });
-    return NextResponse.json({ order, balance: refreshed?.balance ?? user.balance });
+    return NextResponse.json({
+      order: order ? { id: order.id, status: order.status } : null,
+      balance: refreshed?.balance ?? user.balance,
+    });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Não foi possível cancelar." },

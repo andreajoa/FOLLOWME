@@ -26,6 +26,9 @@ export interface ClientOrderRow {
   charge: number;
   startCount: number;
   remains: number;
+  delivered?: number;
+  deliveredPercent?: number;
+  updatedAt?: string | null;
   status: string;
   refillStatus: string | null;
   source: string;
@@ -252,10 +255,42 @@ export function OrdersClient({ initialOrders }: { initialOrders: ClientOrderRow[
                       {formatBRL(o.charge, true)}
                     </td>
                     <td className="px-4 py-3.5 text-right font-mono text-xs whitespace-nowrap">
-                      <div className="text-[#F4F5F6]">{formatInt(o.quantity)}</div>
-                      <div className="text-[#68707E]">
-                        Início: {formatInt(o.startCount)} • Resta: {formatInt(o.remains)}
-                      </div>
+                      {(() => {
+                        const delivered =
+                          o.delivered ??
+                          (o.status === "COMPLETED" ? o.quantity : Math.max(0, o.quantity - o.remains));
+                        const pct =
+                          o.deliveredPercent ??
+                          (o.quantity > 0 ? Math.round((delivered / o.quantity) * 100) : 0);
+                        const done = o.status === "COMPLETED";
+                        const waiting = o.status === "PENDING" || (delivered === 0 && !done);
+                        return (
+                          <div className="min-w-[150px]">
+                            <div className={`font-bold ${done ? "text-[#34D399]" : "text-[#F4F5F6]"}`}>
+                              {done ? "✓ " : ""}
+                              {formatInt(delivered)} de {formatInt(o.quantity)} entregues
+                            </div>
+                            <div className="mt-1 h-1.5 w-full bg-[#232730]">
+                              <div
+                                className={`h-1.5 ${done ? "bg-[#34D399]" : "bg-[#C8FF2E]"}`}
+                                style={{ width: `${Math.min(100, Math.max(waiting ? 2 : 0, pct))}%` }}
+                              />
+                            </div>
+                            <div className="mt-1 text-[10px] text-[#98A0AD]">
+                              {done
+                                ? "Entrega concluída (100%)"
+                                : waiting
+                                  ? "Na fila · a entrega começa em instantes"
+                                  : `${pct}% · faltam ${formatInt(Math.max(0, o.quantity - delivered))}`}
+                            </div>
+                            {o.startCount > 0 && (
+                              <div className="text-[10px] text-[#68707E]">
+                                Antes do pedido: {formatInt(o.startCount)}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </td>
                     <td className="px-4 py-3.5 whitespace-nowrap">
                       <StatusBadge label={meta.label} tone={meta.tone} />

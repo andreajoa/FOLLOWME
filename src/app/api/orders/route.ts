@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { toClientOrder } from "@/lib/client-order";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser, getRequestPreferences } from "@/lib/auth";
@@ -52,7 +53,7 @@ export async function GET(req: NextRequest) {
       )
     : orders;
 
-  return NextResponse.json({ orders: filtered });
+  return NextResponse.json({ orders: filtered.map((o) => toClientOrder(o)) });
 }
 
 export async function POST(req: NextRequest) {
@@ -85,7 +86,7 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json(
-      { order, balance: refreshed?.balance ?? user.balance },
+      { order: toClientOrder(order), balance: refreshed?.balance ?? user.balance },
       { status: 201 }
     );
   } catch (err) {

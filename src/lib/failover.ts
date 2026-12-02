@@ -11,7 +11,7 @@ export interface DispatchAttemptRecord {
   providerId: string;
   providerName: string;
   providerServiceId: string;
-  source: DispatchCandidate["source"];
+  source: DispatchCandidate["source"] | "manual_link";
   ok: boolean;
   providerOrderId?: string;
   error?: string;

@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { OrdersClient } from "@/components/orders-client";
+import { toClientOrder } from "@/lib/client-order";
 
 export const dynamic = "force-dynamic";
 
@@ -25,10 +26,7 @@ export default async function PanelOrdersPage() {
 
   return (
     <OrdersClient
-      initialOrders={orders.map((o) => ({
-        ...o,
-        createdAt: o.createdAt.toISOString(),
-      }))}
+      initialOrders={orders.map((o) => toClientOrder(o))}
     />
   );
 }
