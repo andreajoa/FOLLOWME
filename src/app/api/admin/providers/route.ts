@@ -3,7 +3,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { applyMarkup } from "@/lib/pricing";
-import { inferMetricType, suggestUsMarketRate } from "@/lib/i18n";
+import { isLivePeakerr } from "@/lib/peakerr-routing";
+import { getServiceMarketRate, inferMetricType, suggestUsMarketRate } from "@/lib/i18n";
 import {
   fetchProviderBalance,
   fetchProviderServices,
@@ -29,8 +30,15 @@ function inferNetwork(name: string): string {
   return "other";
 }
 
+function suggestedUsd(provider: { apiUrl: string; markupPercent: number; cachedCurrency: string }, cost: number, sellRate: number, network: string, metric: ReturnType<typeof inferMetricType>) {
+  if (/^https:\/\/(?:www\.)?peakerr\.com\//i.test(provider.apiUrl) && provider.cachedCurrency === "USD") {
+    return Math.max(0.0001, Math.ceil(cost * (1 + provider.markupPercent / 100) * 10000 - 1e-8) / 10000);
+  }
+  return suggestUsMarketRate(sellRate, network, metric);
+}
+
 async function upsertRemoteService(
-  provider: { id: string; name: string; currencyRate: number; markupPercent: number },
+  provider: { id: string; name: string; apiUrl: string; cachedCurrency: string; currencyRate: number; markupPercent: number },
   remote: RemoteSmmService,
   overrides?: {
     customRateBrl?: number;
@@ -67,7 +75,7 @@ async function upsertRemoteService(
   const finalRateUsd =
     overrides?.customRateUsd && overrides.customRateUsd > 0
       ? overrides.customRateUsd
-      : suggestUsMarketRate(finalRateBrl, network, metricType);
+      : suggestedUsd(provider, remote.rate, finalRateBrl, network, metricType);
 
   const existing = await prisma.service.findFirst({
     where: {
@@ -212,7 +220,7 @@ export async function POST(req: NextRequest) {
             metricType,
             convertedCostBrl: convertedCost,
             suggestedRateBrl: sellRate,
-            suggestedRateUsd: suggestUsMarketRate(sellRate, network, metricType),
+            suggestedRateUsd: suggestedUsd(provider, r.rate, sellRate, network, metricType),
           };
         });
 
@@ -349,4 +357,42 @@ export async function POST(req: NextRequest) {
   });
 
   return NextResponse.json({ provider: { ...provider, apiKey: undefined } }, { status: 201 });
+}
+
+export async function PATCH(req: NextRequest) {
+  const admin = await getCurrentUser();
+  if (admin?.role !== "ADMIN") return NextResponse.json({}, { status: 403 });
+  const input = await req.json();
+  if (input.action !== "apply_peakerr_markup" || input.markupPercent !== 100) {
+    return NextResponse.json({ error: "Configuração inválida." }, { status: 400 });
+  }
+  const providers = (await prisma.provider.findMany({ where: { isActive: true, mode: "LIVE" } })).filter(isLivePeakerr);
+  if (providers.length !== 1) return NextResponse.json({ error: "Confira o fornecedor Peakerr ativo." }, { status: 409 });
+  const p = providers[0];
+  const catalog = await fetchProviderServices(p);
+  if (!catalog.length || p.cachedCurrency !== "USD") return NextResponse.json({ error: "Confira o catálogo e a moeda." }, { status: 409 });
+  const liveRates = new Map(catalog.map(s => [s.service, s.rate]));
+  const result = await prisma.$transaction(async tx => {
+    const settings = await tx.siteSetting.findUniqueOrThrow({where:{id:"default"}});
+    const services = await tx.service.findMany({ where: { isActive: true }, include: {category:true} });
+    let raisedBrl = 0, raisedUsd = 0, unavailable = 0;
+    for (const s of services) {
+      const remote = s.providerId === p.id ? liveRates.get(String(s.providerServiceId)) : undefined;
+      if (s.providerId === p.id && !remote) { unavailable++; continue; }
+      const cost = remote === undefined ? s.providerRate : remote * p.currencyRate;
+      if (!(cost > 0)) { unavailable++; continue; }
+      const currentUsd = getServiceMarketRate({...s,network:s.category.network}, "USD");
+      const ceilRate = (n:number) => Math.ceil(n*10000-1e-8)/10000;
+      const rate = Math.max(s.rate, ceilRate(2*cost));
+      const rateUsd = Math.max(currentUsd, ceilRate(2*(remote ?? cost/settings.usdRate)));
+      if (rate > s.rate) raisedBrl++;
+      if (rateUsd > currentUsd) raisedUsd++;
+      if (rate !== s.rate || rateUsd !== currentUsd || cost !== s.providerRate || s.rateUsd === null) {
+        await tx.service.update({where:{id:s.id},data:{rate,rateUsd,providerRate:cost}});
+      }
+    }
+    await tx.provider.update({where:{id:p.id},data:{markupPercent:100}});
+    return { services:services.length, raisedBrl, raisedUsd, unavailable, markupPercent:100 };
+  }, {timeout:60000,isolationLevel:"Serializable"});
+  return NextResponse.json(result);
 }
