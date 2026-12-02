@@ -2,10 +2,12 @@ import { prisma } from "./prisma";
 import { calculateOrderTotals, round4 } from "./pricing";
 import {
   cancelProviderOrder,
+  fetchProviderBalance,
   fetchProviderOrderStatus,
   submitProviderOrder,
 } from "./smm-provider";
 import { getSiteSettings } from "./settings";
+import { isRealProvider, PROVIDER_FUNDS_ERROR, UNAVAILABLE_SERVICE_MESSAGE } from "./provider-guard";
 import { AppCurrency, getServiceMarketRate } from "./i18n";
 import { getEffectiveBrlRate, toBlackFridayConfig } from "./black-friday";
 import {
@@ -49,6 +51,14 @@ export async function placeSingleOrder(params: PlaceOrderParams) {
 
   if (!service || !service.isActive) {
     throw new Error("Serviço não encontrado ou indisponível no momento.");
+  }
+
+  // Sem fornecedor real ligado a este serviço: não vende (e não cobra).
+  const hasRealRoute =
+    (isRealProvider(service.provider) && Boolean(service.providerServiceId)) ||
+    service.fallbacks.some((fb) => isRealProvider(fb.provider) && Boolean(fb.providerServiceId));
+  if (!hasRealRoute) {
+    throw new Error(UNAVAILABLE_SERVICE_MESSAGE);
   }
 
   let effectiveQuantity = Math.floor(params.quantity);
@@ -348,6 +358,9 @@ export async function redispatchOrderToProvider(params: {
   if (!targetProvider || !targetProvider.isActive) {
     throw new Error("Provedor de destino inativo ou não encontrado.");
   }
+  if (!isRealProvider(targetProvider)) {
+    throw new Error("Esse fornecedor é SIMULADO e não entrega nada. Escolha um fornecedor real (LIVE).");
+  }
 
   const fallbackMatch = order.service.fallbacks.find(
     (fb) => fb.providerId === targetProvider.id
@@ -531,6 +544,9 @@ export async function createSubscriptionOrder(params: CreateSubscriptionParams) 
 
   if (!service || !service.isActive) {
     throw new Error("Serviço de assinatura não encontrado ou indisponível.");
+  }
+  if (!isRealProvider(service.provider) || !service.providerServiceId) {
+    throw new Error(UNAVAILABLE_SERVICE_MESSAGE);
   }
 
   const min = Math.floor(params.min);
@@ -936,4 +952,149 @@ export async function syncActiveOrdersWithProviders(
     refunded: refundedCount,
     errors: errorsCount,
   };
+}
+
+/**
+ * Fila de envio automático (cron a cada 2 min):
+ * - pedidos que falharam por FALTA DE SALDO no fornecedor;
+ * - pedidos que ficaram presos como PENDING sem ID no fornecedor.
+ * Antes de reenviar confere o saldo do fornecedor; assim que houver saldo, o pedido sai
+ * sozinho, sem ninguém clicar em nada.
+ */
+export async function processDispatchQueue(limit = 25) {
+  const since = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
+  const stuckBefore = new Date(Date.now() - 60 * 1000);
+  const queued = await prisma.order.findMany({
+    where: {
+      createdAt: { gte: since },
+      providerOrderId: null,
+      OR: [
+        { status: "FAILED" },
+        { status: "PENDING", createdAt: { lt: stuckBefore } },
+      ],
+    },
+    include: {
+      user: { select: { name: true, email: true } },
+      service: {
+        include: {
+          provider: true,
+          fallbacks: { where: { isActive: true }, include: { provider: true } },
+        },
+      },
+    },
+    orderBy: { createdAt: "asc" },
+    take: 200,
+  });
+
+  const eligible = queued.filter(
+    (o) => o.status === "PENDING" || PROVIDER_FUNDS_ERROR.test(o.lastError || "")
+  );
+
+  const balanceCache = new Map<string, number | null>();
+  const balanceOf = async (p: { id: string; name: string; apiUrl: string; apiKey: string; mode: string }) => {
+    if (!balanceCache.has(p.id)) {
+      const b = await fetchProviderBalance(p).then((r) => r.balance).catch(() => null);
+      balanceCache.set(p.id, b);
+    }
+    return balanceCache.get(p.id) ?? null;
+  };
+
+  let dispatched = 0;
+  let waitingFunds = 0;
+  let failed = 0;
+
+  for (const order of eligible.slice(0, limit)) {
+    const svc = order.service;
+    const candidates = buildDispatchCandidates({
+      primary:
+        svc.provider && svc.providerServiceId
+          ? { provider: svc.provider, providerServiceId: svc.providerServiceId }
+          : undefined,
+      explicitFallbacks: svc.fallbacks
+        .filter((fb) => fb.provider)
+        .map((fb) => ({
+          provider: fb.provider,
+          providerServiceId: fb.providerServiceId,
+          priority: fb.priority,
+          isActive: fb.isActive,
+        })),
+    });
+    if (candidates.length === 0) continue; // sem fornecedor real ligado ao serviço
+
+    // Só tenta nos fornecedores cujo saldo cobre o custo deste pedido.
+    const funded = [];
+    for (const c of candidates) {
+      const bal = await balanceOf(c.provider);
+      const providerRow = c.provider as unknown as { currencyRate?: number };
+      const rate = Math.max(0.01, providerRow.currencyRate ?? 1);
+      const needed = order.cost > 0 ? order.cost / rate : 0;
+      if (bal !== null && bal > 0 && bal >= needed) funded.push(c);
+    }
+    if (funded.length === 0) {
+      waitingFunds += 1;
+      continue;
+    }
+
+    const dispatch = await executeDispatchWithFailover(funded, {
+      link: order.link,
+      quantity: svc.type === "PACKAGE" ? undefined : order.quantity,
+      runs: order.runs ?? undefined,
+      interval: order.interval ?? undefined,
+      comments: order.comments ?? undefined,
+      username: order.username ?? undefined,
+      answerNumber: order.answerNumber ?? undefined,
+    });
+
+    let previous: DispatchAttemptRecord[] = [];
+    try {
+      previous = order.dispatchAttempts ? (JSON.parse(order.dispatchAttempts) as DispatchAttemptRecord[]) : [];
+    } catch {
+      previous = [];
+    }
+    const attempts = [...previous, ...dispatch.attempts].slice(-20);
+
+    if (dispatch.ok) {
+      const updated = await prisma.order.updateMany({
+        where: { id: order.id, providerOrderId: null, status: { in: ["FAILED", "PENDING"] } },
+        data: {
+          providerId: dispatch.providerId,
+          providerOrderId: dispatch.providerOrderId,
+          status: "PROCESSING",
+          failoverUsed: dispatch.failoverUsed || order.failoverUsed,
+          dispatchAttempts: JSON.stringify(attempts),
+          lastError: null,
+        },
+      });
+      if (updated.count > 0) {
+        dispatched += 1;
+        // Saldo do fornecedor mudou: força nova leitura no próximo pedido.
+        if (dispatch.providerId) balanceCache.delete(dispatch.providerId);
+        void notifyOwnerOrderPlaced({
+          orderId: order.id,
+          userName: order.user.name,
+          userEmail: order.user.email,
+          serviceName: svc.name,
+          link: order.link,
+          quantity: order.quantity,
+          chargeBrl: order.charge,
+          createdAt: order.createdAt,
+          providerName: dispatch.providerName,
+          status: "PROCESSING",
+          failoverUsed: true,
+        }).catch(() => null);
+      }
+    } else {
+      failed += 1;
+      await prisma.order.update({
+        where: { id: order.id },
+        data: {
+          status: "FAILED",
+          lastError: dispatch.lastError,
+          dispatchAttempts: JSON.stringify(attempts),
+        },
+      });
+    }
+  }
+
+  return { scanned: eligible.length, dispatched, waitingFunds, failed };
 }
