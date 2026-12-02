@@ -441,6 +441,76 @@ export async function redispatchOrderToProvider(params: {
   }
 }
 
+/**
+ * Vincula um pedido do site a um pedido feito MANUALMENTE no painel do fornecedor
+ * (ex.: Peakerr). A partir daí o status do cliente passa a ser rastreado
+ * automaticamente pelo cron de sincronização, como qualquer pedido normal.
+ */
+export async function linkOrderToProviderOrder(params: {
+  orderId: number;
+  providerId: string;
+  providerOrderId: string;
+}) {
+  const [order, provider] = await Promise.all([
+    prisma.order.findUnique({ where: { id: params.orderId } }),
+    prisma.provider.findUnique({ where: { id: params.providerId } }),
+  ]);
+  if (!order) throw new Error("Pedido não encontrado.");
+  if (!provider || !provider.isActive) throw new Error("Fornecedor inativo ou não encontrado.");
+  if (provider.mode !== "LIVE") {
+    throw new Error("Escolha um fornecedor REAL (LIVE). O fornecedor simulado não entrega nada.");
+  }
+  const remoteId = params.providerOrderId.trim();
+  if (!/^[A-Za-z0-9_-]{1,40}$/.test(remoteId)) {
+    throw new Error("ID do pedido no fornecedor inválido.");
+  }
+
+  // Confere no fornecedor que o pedido existe antes de vincular.
+  const remote = await fetchProviderOrderStatus(provider, remoteId).catch((err) => {
+    throw new Error(
+      `${provider.name} não encontrou o pedido ${remoteId}: ${err instanceof Error ? err.message : "erro"}`
+    );
+  });
+
+  let attempts: DispatchAttemptRecord[] = [];
+  try {
+    attempts = order.dispatchAttempts ? (JSON.parse(order.dispatchAttempts) as DispatchAttemptRecord[]) : [];
+  } catch {
+    attempts = [];
+  }
+  attempts.push({
+    providerId: provider.id,
+    providerName: provider.name,
+    providerServiceId: "manual",
+    source: "manual_link",
+    ok: true,
+    providerOrderId: remoteId,
+    durationMs: 0,
+    triedAt: new Date().toISOString(),
+  });
+
+  const nextStatus = ["PENDING", "PROCESSING", "IN_PROGRESS", "COMPLETED", "PARTIAL"].includes(remote.status)
+    ? remote.status
+    : "PROCESSING";
+
+  return prisma.order.update({
+    where: { id: order.id },
+    data: {
+      providerId: provider.id,
+      providerOrderId: remoteId,
+      status: nextStatus,
+      startCount: remote.startCount,
+      remains: nextStatus === "COMPLETED" ? 0 : remote.remains || order.quantity,
+      lastError: null,
+      dispatchAttempts: JSON.stringify(attempts),
+    },
+    include: {
+      provider: { select: { id: true, name: true } },
+      service: { select: { id: true, name: true } },
+    },
+  });
+}
+
 export interface CreateSubscriptionParams {
   userId: string;
   serviceId: number;
@@ -760,12 +830,17 @@ export async function cancelAndRefundOrder(
   });
 }
 
-export async function syncActiveOrdersWithProviders(limit = 50) {
+export async function syncActiveOrdersWithProviders(
+  limit = 50,
+  opts: { userId?: string; staleMs?: number } = {}
+) {
   const activeOrders = await prisma.order.findMany({
     where: {
       status: { in: ["PENDING", "PROCESSING", "IN_PROGRESS"] },
       providerOrderId: { not: null },
       provider: { isActive: true, mode: "LIVE" },
+      ...(opts.userId ? { userId: opts.userId } : {}),
+      ...(opts.staleMs ? { updatedAt: { lt: new Date(Date.now() - opts.staleMs) } } : {}),
     },
     include: { provider: true },
     orderBy: { updatedAt: "asc" },

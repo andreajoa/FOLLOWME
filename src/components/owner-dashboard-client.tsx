@@ -103,6 +103,10 @@ interface DashboardCustomer {
     quantity: number;
     chargeBrl: number;
     status: string;
+    delivered?: number;
+    remains?: number;
+    startCount?: number;
+    statusUpdatedAtBrt?: string;
     profileHandle: string;
     createdAtBrt: string;
   }>;
@@ -449,6 +453,8 @@ export function OwnerDashboardClient() {
   const [redispatchProviderId, setRedispatchProviderId] = useState("");
   const [redispatchProviderServiceId, setRedispatchProviderServiceId] = useState("");
   const [redispatchBusy, setRedispatchBusy] = useState(false);
+  const [linkExternalId, setLinkExternalId] = useState("");
+  const [linkBusy, setLinkBusy] = useState(false);
 
   // Add fallback route state
   const [fbServiceId, setFbServiceId] = useState("");
@@ -591,6 +597,40 @@ export function OwnerDashboardClient() {
       await loadOverview(true);
     } finally {
       setRedispatchBusy(false);
+    }
+  }
+
+  async function handleLinkExternal() {
+    if (!redispatchOrder || !redispatchProviderId || !linkExternalId.trim()) {
+      flash("err", "Escolha o fornecedor e informe o ID do pedido feito nele.");
+      return;
+    }
+    setLinkBusy(true);
+    try {
+      const res = await fetch("/api/dashboard/failover", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "link_external",
+          orderId: redispatchOrder.id,
+          providerId: redispatchProviderId,
+          providerOrderId: linkExternalId.trim(),
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        flash("err", json.error || "Não foi possível vincular o pedido.");
+        return;
+      }
+      flash(
+        "ok",
+        `Pedido #${redispatchOrder.id} vinculado ao pedido ${linkExternalId.trim()} do fornecedor. O status do cliente agora atualiza sozinho.`
+      );
+      setLinkExternalId("");
+      setRedispatchOrder(null);
+      await loadOverview(true);
+    } finally {
+      setLinkBusy(false);
     }
   }
 
@@ -1332,6 +1372,14 @@ export function OwnerDashboardClient() {
                                     {formatInt(lastProduct.quantity)} unid. · {formatBRL(lastProduct.chargeBrl)}
                                     {c.ordersCount > 1 ? ` · +${c.ordersCount - 1} pedido(s)` : ""}
                                   </div>
+                                  <div
+                                    className={`font-mono text-[11px] font-bold ${
+                                      lastProduct.status === "COMPLETED" ? "text-[#34D399]" : "text-[#f8d449]"
+                                    }`}
+                                  >
+                                    {lastProduct.status === "COMPLETED" ? "✓ " : ""}
+                                    Entregues {formatInt(lastProduct.delivered ?? 0)} de {formatInt(lastProduct.quantity)}
+                                  </div>
                                 </div>
                               ) : c.subscriptions[0] ? (
                                 <div className="font-medium text-white">
@@ -1388,6 +1436,14 @@ export function OwnerDashboardClient() {
                                             <span>{formatInt(p.quantity)} unid.</span>
                                             <span className="font-bold text-white">{formatBRL(p.chargeBrl)}</span>
                                             <StatusBadge label={os.label} tone={os.tone} />
+                                            <span className={p.status === "COMPLETED" ? "font-bold text-[#34D399]" : "font-bold text-[#f8d449]"}>
+                                              entregues {formatInt(p.delivered ?? 0)}/{formatInt(p.quantity)}
+                                              {p.remains ? ` · faltam ${formatInt(p.remains)}` : ""}
+                                              {p.startCount ? ` · antes: ${formatInt(p.startCount)}` : ""}
+                                            </span>
+                                            {p.statusUpdatedAtBrt && (
+                                              <span className="text-[#8b80a6]">atualizado {p.statusUpdatedAtBrt}</span>
+                                            )}
                                             <span className="text-[#38BDF8]">{p.profileHandle}</span>
                                             <span className="text-[#8b80a6]">{p.createdAtBrt}</span>
                                           </li>
@@ -2762,6 +2818,33 @@ export function OwnerDashboardClient() {
                 </button>
               </div>
             </form>
+
+            <div className="mt-5 border-t border-[#2e244d] pt-4">
+              <div className="font-mono text-[10px] uppercase tracking-widest text-[#34D399]">
+                Já fiz o pedido direto no fornecedor
+              </div>
+              <p className="mt-1 text-[11px] text-[#b7afc9]">
+                Escolha o fornecedor acima (ex.: Peakerr) e cole o ID do pedido feito no painel dele. O
+                pedido do cliente passa a mostrar o status real e atualiza sozinho a cada 10 minutos.
+              </p>
+              <div className="mt-2 flex gap-2">
+                <input
+                  type="text"
+                  value={linkExternalId}
+                  onChange={(e) => setLinkExternalId(e.target.value)}
+                  placeholder="ID do pedido no fornecedor (ex: 81950933)"
+                  className="input-terminal h-10 flex-1 px-3 font-mono text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={handleLinkExternal}
+                  disabled={linkBusy}
+                  className="btn-lime h-10 px-4 font-mono text-xs uppercase cursor-pointer"
+                >
+                  {linkBusy ? "Vinculando..." : "Vincular e rastrear"}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

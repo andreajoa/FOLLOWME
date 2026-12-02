@@ -52,12 +52,10 @@ export async function POST(
     try {
       await requestProviderRefill(order.provider, order.providerOrderId);
     } catch (err) {
+      console.error("refill provider error:", err);
       return NextResponse.json(
         {
-          error:
-            err instanceof Error
-              ? err.message
-              : "Fornecedor não aceitou reposição no momento.",
+          error: "Não foi possível solicitar a reposição agora. Tente novamente em alguns minutos.",
         },
         { status: 502 }
       );
@@ -72,5 +70,7 @@ export async function POST(
     },
   });
 
-  return NextResponse.json({ order: updated });
+  return NextResponse.json({
+    order: { id: updated.id, status: updated.status, refillStatus: updated.refillStatus },
+  });
 }

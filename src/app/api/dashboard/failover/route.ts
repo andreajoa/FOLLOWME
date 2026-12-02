@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
-import { redispatchOrderToProvider } from "@/lib/order-service";
+import { linkOrderToProviderOrder, redispatchOrderToProvider } from "@/lib/order-service";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +11,13 @@ const redispatchSchema = z.object({
   orderId: z.coerce.number().int().positive(),
   providerId: z.string().min(1),
   providerServiceId: z.string().trim().max(80).optional(),
+});
+
+const linkSchema = z.object({
+  action: z.literal("link_external"),
+  orderId: z.coerce.number().int().positive(),
+  providerId: z.string().min(1),
+  providerOrderId: z.string().trim().min(1).max(40),
 });
 
 const addFallbackSchema = z.object({
@@ -55,6 +62,25 @@ export async function POST(req: NextRequest) {
     } catch (err) {
       return NextResponse.json(
         { error: err instanceof Error ? err.message : "Falha ao reenviar pedido." },
+        { status: 400 }
+      );
+    }
+  }
+
+  if (action === "link_external") {
+    const parsed = linkSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || "Dados inválidos para vincular." },
+        { status: 400 }
+      );
+    }
+    try {
+      const order = await linkOrderToProviderOrder(parsed.data);
+      return NextResponse.json({ ok: true, order });
+    } catch (err) {
+      return NextResponse.json(
+        { error: err instanceof Error ? err.message : "Falha ao vincular pedido." },
         { status: 400 }
       );
     }

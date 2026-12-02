@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -26,6 +26,9 @@ export interface ClientOrderRow {
   charge: number;
   startCount: number;
   remains: number;
+  delivered?: number;
+  deliveredPercent?: number;
+  updatedAt?: string | null;
   status: string;
   refillStatus: string | null;
   source: string;
@@ -60,6 +63,42 @@ export function OrdersClient({ initialOrders }: { initialOrders: ClientOrderRow[
   const [notice, setNotice] = useState<{ type: "ok" | "err"; text: string } | null>(
     null
   );
+  const [lastSync, setLastSync] = useState<number>(() => Date.now());
+  const [now, setNow] = useState<number>(() => Date.now());
+
+  const hasActive = orders.some((o) =>
+    ["PENDING", "PROCESSING", "IN_PROGRESS"].includes(o.status)
+  );
+
+  // Acompanhamento ao vivo: enquanto houver pedido em andamento, busca o
+  // andamento real a cada 15 s (só com a aba visível).
+  const refreshLive = useCallback(async () => {
+    try {
+      const res = await fetch("/api/orders?live=1", { cache: "no-store" });
+      if (!res.ok) return;
+      const json = (await res.json().catch(() => null)) as { orders?: ClientOrderRow[] } | null;
+      if (json?.orders) {
+        setOrders(json.orders);
+        setLastSync(Date.now());
+      }
+    } catch {
+      // sem conexão: tenta de novo no próximo ciclo
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!hasActive) return;
+    refreshLive();
+    const id = setInterval(() => {
+      if (document.visibilityState === "visible") refreshLive();
+    }, 15000);
+    return () => clearInterval(id);
+  }, [hasActive, refreshLive]);
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -131,6 +170,19 @@ export function OrdersClient({ initialOrders }: { initialOrders: ClientOrderRow[
           <h1 className="mt-1 font-[family-name:var(--font-display)] text-2xl sm:text-3xl font-bold">
             Meus Pedidos
           </h1>
+          <div className="mt-1.5 flex items-center gap-2 font-mono text-[11px] text-[#98A0AD]">
+            {hasActive ? (
+              <>
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#34D399] opacity-75" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[#34D399]" />
+                </span>
+                Ao vivo · atualizado há {Math.max(0, Math.round((now - lastSync) / 1000))}s · atualiza sozinho a cada 15s
+              </>
+            ) : (
+              <>Todos os pedidos finalizados.</>
+            )}
+          </div>
         </div>
         <Link
           href="/painel"
@@ -252,10 +304,42 @@ export function OrdersClient({ initialOrders }: { initialOrders: ClientOrderRow[
                       {formatBRL(o.charge, true)}
                     </td>
                     <td className="px-4 py-3.5 text-right font-mono text-xs whitespace-nowrap">
-                      <div className="text-[#F4F5F6]">{formatInt(o.quantity)}</div>
-                      <div className="text-[#68707E]">
-                        Início: {formatInt(o.startCount)} • Resta: {formatInt(o.remains)}
-                      </div>
+                      {(() => {
+                        const delivered =
+                          o.delivered ??
+                          (o.status === "COMPLETED" ? o.quantity : Math.max(0, o.quantity - o.remains));
+                        const pct =
+                          o.deliveredPercent ??
+                          (o.quantity > 0 ? Math.round((delivered / o.quantity) * 100) : 0);
+                        const done = o.status === "COMPLETED";
+                        const waiting = o.status === "PENDING" || (delivered === 0 && !done);
+                        return (
+                          <div className="min-w-[150px]">
+                            <div className={`font-bold ${done ? "text-[#34D399]" : "text-[#F4F5F6]"}`}>
+                              {done ? "✓ " : ""}
+                              {formatInt(delivered)} de {formatInt(o.quantity)} entregues
+                            </div>
+                            <div className="mt-1 h-1.5 w-full bg-[#232730]">
+                              <div
+                                className={`h-1.5 ${done ? "bg-[#34D399]" : "bg-[#C8FF2E]"}`}
+                                style={{ width: `${Math.min(100, Math.max(waiting ? 2 : 0, pct))}%` }}
+                              />
+                            </div>
+                            <div className="mt-1 text-[10px] text-[#98A0AD]">
+                              {done
+                                ? "Entrega concluída (100%)"
+                                : waiting
+                                  ? "Na fila · a entrega começa em instantes"
+                                  : `${pct}% · faltam ${formatInt(Math.max(0, o.quantity - delivered))}`}
+                            </div>
+                            {o.startCount > 0 && (
+                              <div className="text-[10px] text-[#68707E]">
+                                Antes do pedido: {formatInt(o.startCount)}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </td>
                     <td className="px-4 py-3.5 whitespace-nowrap">
                       <StatusBadge label={meta.label} tone={meta.tone} />
