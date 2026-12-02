@@ -49,9 +49,11 @@ import {
   LiveVisitorsPanel,
   VisitorIntelPanel,
 } from "./visitor-intel-panels";
+import { ProviderRoutingPanel } from "./provider-routing-panel";
 
 type RangeOption = "day" | "month" | "year";
 type DashboardTab =
+  | "routing"
   | "live"
   | "visitors"
   | "customers"
@@ -1109,6 +1111,13 @@ export function OwnerDashboardClient() {
       >
         {[
           {
+            id: "routing" as DashboardTab,
+            label: "Fornecedor real",
+            icon: ShieldCheck,
+            badge: "!",
+            alert: true,
+          },
+          {
             id: "live" as DashboardTab,
             label: "Ao Vivo",
             icon: LIVE_TAB_ICON,
@@ -1187,6 +1196,9 @@ export function OwnerDashboardClient() {
           );
         })}
       </nav>
+
+      {/* ═══════════════════════ FORNECEDOR REAL ═══════════════════════ */}
+      {tab === "routing" && <ProviderRoutingPanel />}
 
       {/* ═══════════════════════ AO VIVO ═══════════════════════ */}
       {tab === "live" && <LiveVisitorsPanel />}

@@ -1,4 +1,5 @@
 import { ProviderConfig, submitProviderOrder } from "./smm-provider";
+import { isRealProvider } from "./provider-guard";
 
 export interface DispatchCandidate {
   provider: ProviderConfig;
@@ -56,6 +57,7 @@ export function buildDispatchCandidates(params: {
   const pushUnique = (candidate: DispatchCandidate) => {
     const key = `${candidate.provider.id}:${candidate.providerServiceId}`;
     if (!candidate.providerServiceId || seen.has(key)) return;
+    if (!isRealProvider(candidate.provider)) return; // simulado nunca recebe pedido real
     seen.add(key);
     candidates.push(candidate);
   };
