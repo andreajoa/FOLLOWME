@@ -14,6 +14,9 @@ import {
   formatBrtDateTime,
 } from "@/lib/owner-alerts";
 import type { DispatchAttemptRecord } from "@/lib/failover";
+import { resolveStripePaidMethod, retrieveStripeCheckoutSession } from "@/lib/stripe";
+import { ensureAnalyticsColumns } from "@/lib/visitor-intel";
+import { describePlace, describeSource } from "@/lib/visitor-dashboard";
 
 export const dynamic = "force-dynamic";
 
@@ -64,6 +67,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Acesso negado." }, { status: 403 });
   }
 
+  await ensureAnalyticsColumns().catch(() => null);
   const range = normalizeRange(req.nextUrl.searchParams.get("range"));
   const search = (req.nextUrl.searchParams.get("q") || "").trim();
   const statusFilter = (req.nextUrl.searchParams.get("status") || "ALL").trim().toUpperCase();
@@ -120,6 +124,7 @@ export async function GET(req: NextRequest) {
     prisma.analyticsEvent.findMany({
       where: {
         isBot: false,
+        eventType: { in: ["PAGE_VIEW", "CLICK"] },
         createdAt: { gte: yearStart },
       },
       select: {
@@ -311,6 +316,236 @@ export async function GET(req: NextRequest) {
       });
     }
   }
+
+  // ── Inscritos & Clientes: quem se cadastrou, se pagou, quanto, como e o que contratou ──
+  // Corrige depósitos antigos pagos pelo checkout misto (Cartão + Pix) cuja forma real não foi gravada.
+  const unresolvedMixed = await prisma.deposit
+    .findMany({
+      where: { status: "PAID", method: "STRIPE", stripeSessionId: { not: null } },
+      select: { id: true, stripeSessionId: true },
+      take: 10,
+    })
+    .catch(() => []);
+  for (const dep of unresolvedMixed) {
+    try {
+      const session = await retrieveStripeCheckoutSession(dep.stripeSessionId as string);
+      const used = await resolveStripePaidMethod(session.payment_intent);
+      if (used) {
+        await prisma.deposit.update({ where: { id: dep.id }, data: { method: used } });
+      }
+    } catch {
+      // segue sem travar o dashboard
+    }
+  }
+
+  const customerUsers = await prisma.user.findMany({
+    where: { role: { not: "ADMIN" } },
+    orderBy: { createdAt: "desc" },
+    take: 500,
+    select: {
+      id: true,
+      name: true,
+      username: true,
+      email: true,
+      whatsapp: true,
+      locale: true,
+      currency: true,
+      status: true,
+      balance: true,
+      totalSpent: true,
+      createdAt: true,
+      deposits: {
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          amount: true,
+          currency: true,
+          method: true,
+          status: true,
+          paidAt: true,
+          createdAt: true,
+        },
+      },
+      orders: {
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          quantity: true,
+          charge: true,
+          status: true,
+          link: true,
+          createdAt: true,
+          service: { select: { name: true, category: { select: { network: true } } } },
+        },
+      },
+      subscriptions: {
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          username: true,
+          status: true,
+          createdAt: true,
+          service: { select: { name: true } },
+        },
+      },
+    },
+  });
+
+  // De onde veio e de qual cidade é cada inscrito (evento SIGNUP/LOGIN liga o visitante ao usuário)
+  const customerIds = customerUsers.map((u) => u.id);
+  const identityEvents =
+    customerIds.length > 0
+      ? await prisma.analyticsEvent
+          .findMany({
+            where: { userId: { in: customerIds } },
+            select: {
+              userId: true,
+              visitorId: true,
+              eventType: true,
+              city: true,
+              region: true,
+              country: true,
+              deviceType: true,
+              createdAt: true,
+            },
+            orderBy: { createdAt: "asc" },
+            take: 20000,
+          })
+          .catch(() => [])
+      : [];
+  const identityByUser = new Map<string, (typeof identityEvents)[number]>();
+  const lastSeenByUser = new Map<string, Date>();
+  for (const ev of identityEvents) {
+    if (!ev.userId) continue;
+    const cur = identityByUser.get(ev.userId);
+    if (!cur || (cur.eventType !== "SIGNUP" && ev.eventType === "SIGNUP")) {
+      identityByUser.set(ev.userId, ev);
+    }
+    lastSeenByUser.set(ev.userId, ev.createdAt);
+  }
+  const attributionVisitorIds = Array.from(
+    new Set(Array.from(identityByUser.values()).map((e) => e.visitorId))
+  );
+  const firstViews =
+    attributionVisitorIds.length > 0
+      ? await prisma.analyticsEvent
+          .findMany({
+            where: { visitorId: { in: attributionVisitorIds }, eventType: "PAGE_VIEW" },
+            select: {
+              visitorId: true,
+              path: true,
+              referrer: true,
+              utmSource: true,
+              utmCampaign: true,
+              city: true,
+              region: true,
+              country: true,
+            },
+            orderBy: { createdAt: "asc" },
+            take: 20000,
+          })
+          .catch(() => [])
+      : [];
+  const firstViewByVisitor = new Map<string, (typeof firstViews)[number]>();
+  for (const v of firstViews) {
+    if (!firstViewByVisitor.has(v.visitorId)) firstViewByVisitor.set(v.visitorId, v);
+  }
+
+  const customers = customerUsers.map((u) => {
+    const paidDeposits = u.deposits.filter((d) => d.status === "PAID");
+    const pendingDeposits = u.deposits.filter((d) => d.status === "PENDING");
+    const totalPaidBrl = paidDeposits.reduce(
+      (sum, d) => sum + toBrlAmount(d.amount, d.currency, fxRates),
+      0
+    );
+    const lastPaid = paidDeposits
+      .map((d) => ({ ...d, when: d.paidAt ?? d.createdAt }))
+      .sort((a, b) => b.when.getTime() - a.when.getTime())[0];
+    const paymentStatus =
+      paidDeposits.length > 0
+        ? "PAID"
+        : pendingDeposits.length > 0
+          ? "PENDING"
+          : u.deposits.length > 0
+            ? "ABANDONED"
+            : "NONE";
+    const totalOrderedBrl = u.orders.reduce((sum, o) => sum + o.charge, 0);
+    const identity = identityByUser.get(u.id);
+    const firstView = identity ? firstViewByVisitor.get(identity.visitorId) : undefined;
+    const placeCity = identity?.city || firstView?.city || null;
+    const placeRegion = identity?.region || firstView?.region || null;
+    const placeCountry = identity?.country || firstView?.country || null;
+    const lastSeen = lastSeenByUser.get(u.id);
+    return {
+      id: u.id,
+      name: u.name,
+      username: u.username,
+      email: u.email,
+      whatsapp: u.whatsapp,
+      locale: u.locale,
+      currency: u.currency,
+      accountStatus: u.status,
+      balanceBrl: Number(u.balance.toFixed(2)),
+      createdAt: u.createdAt.toISOString(),
+      createdAtBrt: formatBrtDateTime(u.createdAt),
+      paymentStatus,
+      paidCount: paidDeposits.length,
+      totalPaidBrl: Number(totalPaidBrl.toFixed(2)),
+      paymentMethods: Array.from(new Set(paidDeposits.map((d) => d.method))),
+      lastPaidAtBrt: lastPaid ? formatBrtDateTime(lastPaid.when) : null,
+      lastAttemptAtBrt: u.deposits[0] ? formatBrtDateTime(u.deposits[0].createdAt) : null,
+      signupSource: firstView
+        ? describeSource(firstView.utmSource, firstView.referrer, firstView.utmCampaign)
+        : identity
+          ? "Acesso direto"
+          : null,
+      signupLandingPath: firstView?.path ?? null,
+      signupPlace: identity || firstView ? describePlace(placeCity, placeRegion, placeCountry) : null,
+      signupCity: placeCity,
+      signupDevice: identity?.deviceType ?? null,
+      lastSeenBrt: lastSeen ? formatBrtDateTime(lastSeen) : null,
+      ordersCount: u.orders.length,
+      totalOrderedBrl: Number(totalOrderedBrl.toFixed(2)),
+      payments: u.deposits.slice(0, 15).map((d) => ({
+        id: d.id,
+        amount: d.amount,
+        amountBrl: toBrlAmount(d.amount, d.currency, fxRates),
+        currency: d.currency,
+        method: d.method,
+        status: d.status,
+        whenBrt: formatBrtDateTime(d.paidAt ?? d.createdAt),
+      })),
+      products: u.orders.slice(0, 20).map((o) => ({
+        id: o.id,
+        serviceName: o.service.name,
+        network: o.service.category.network,
+        quantity: o.quantity,
+        chargeBrl: Number(o.charge.toFixed(2)),
+        status: o.status,
+        profileHandle: extractProfileHandle(o.link),
+        createdAtBrt: formatBrtDateTime(o.createdAt),
+      })),
+      subscriptions: u.subscriptions.slice(0, 10).map((s) => ({
+        id: s.id,
+        serviceName: s.service.name,
+        username: s.username,
+        status: s.status,
+        createdAtBrt: formatBrtDateTime(s.createdAt),
+      })),
+    };
+  });
+
+  const customersSummary = {
+    totalSignups: totalUsersCount,
+    signupsDay: customerUsers.filter((u) => u.createdAt >= dayStart).length,
+    signupsMonth: customerUsers.filter((u) => u.createdAt >= monthStart).length,
+    signupsRange: rangeNewUsersCount,
+    payingCustomers: customers.filter((c) => c.paymentStatus === "PAID").length,
+    pendingCustomers: customers.filter((c) => c.paymentStatus === "PENDING").length,
+    notPaidCustomers: customers.filter((c) => c.paymentStatus !== "PAID").length,
+    totalPaidBrl: Number(customers.reduce((sum, c) => sum + c.totalPaidBrl, 0).toFixed(2)),
+    listed: customers.length,
+  };
 
   // ── Compute Visitor & Click Analytics (Day / Month / Year + Selected Range) ──
   const dayVisitors = new Set<string>();
@@ -749,6 +984,8 @@ export async function GET(req: NextRequest) {
       summary: n.summary,
       createdAtBrt: formatBrtDateTime(n.createdAt),
     })),
+    customers,
+    customersSummary,
     channels: {
       ownerPhone,
       ownerEmails,

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit, setSessionCookie, verifyPassword } from "@/lib/auth";
+import { recordIdentityEvent } from "@/lib/visitor-intel";
 
 const loginSchema = z.object({
   identifier: z.string().trim().min(2, "Informe seu e-mail ou usuário."),
@@ -57,6 +58,9 @@ export async function POST(req: NextRequest) {
     }
 
     await setSessionCookie(user.id, user.role);
+    if (user.role !== "ADMIN") {
+      await recordIdentityEvent(req, user.id, "LOGIN");
+    }
     return NextResponse.json({
       user: {
         id: user.id,

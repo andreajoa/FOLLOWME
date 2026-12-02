@@ -2,11 +2,16 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { detectDeviceType, isLikelyBotUserAgent } from "@/lib/analytics";
+import {
+  ensureAnalyticsColumns,
+  getSessionUserId,
+  resolveVisitorGeo,
+} from "@/lib/visitor-intel";
 
 export const dynamic = "force-dynamic";
 
 const trackSchema = z.object({
-  eventType: z.enum(["PAGE_VIEW", "CLICK"]),
+  eventType: z.enum(["PAGE_VIEW", "CLICK", "ENGAGEMENT"]),
   visitorId: z.string().trim().min(4).max(80),
   sessionId: z.string().trim().max(80).optional().nullable(),
   path: z.string().trim().min(1).max(260),
@@ -19,6 +24,8 @@ const trackSchema = z.object({
   utmMedium: z.string().trim().max(80).optional().nullable(),
   utmCampaign: z.string().trim().max(80).optional().nullable(),
   locale: z.string().trim().max(20).optional().nullable(),
+  durationMs: z.number().int().min(0).max(6 * 60 * 60 * 1000).optional().nullable(),
+  scrollDepth: z.number().int().min(0).max(100).optional().nullable(),
 });
 
 export async function POST(req: NextRequest) {
@@ -38,8 +45,10 @@ export async function POST(req: NextRequest) {
     const ua = req.headers.get("user-agent") || "";
     const isBot = isLikelyBotUserAgent(ua);
     const deviceType = detectDeviceType(ua);
-    const country =
-      req.headers.get("cf-ipcountry")?.trim().toUpperCase().slice(0, 8) || null;
+    await ensureAnalyticsColumns().catch(() => null);
+    const geo = await resolveVisitorGeo(req);
+    const country = geo.country;
+    const userId = getSessionUserId(req);
 
     let cleanReferrer: string | null = null;
     if (data.referrer) {
@@ -51,26 +60,58 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    await prisma.analyticsEvent.create({
-      data: {
-        eventType: data.eventType,
-        visitorId: data.visitorId,
-        sessionId: data.sessionId || null,
-        path: data.path,
-        targetLabel: data.targetLabel || null,
-        targetHref: data.targetHref || null,
-        targetArea: data.targetArea || null,
-        elementTag: data.elementTag || null,
-        referrer: cleanReferrer,
-        utmSource: data.utmSource || null,
-        utmMedium: data.utmMedium || null,
-        utmCampaign: data.utmCampaign || null,
-        deviceType,
-        locale: data.locale || null,
-        country,
-        isBot,
-      },
-    });
+    try {
+      await prisma.analyticsEvent.create({
+        data: {
+          eventType: data.eventType,
+          visitorId: data.visitorId,
+          sessionId: data.sessionId || null,
+          path: data.path,
+          targetLabel: data.targetLabel || null,
+          targetHref: data.targetHref || null,
+          targetArea: data.targetArea || null,
+          elementTag: data.elementTag || null,
+          referrer: cleanReferrer,
+          utmSource: data.utmSource || null,
+          utmMedium: data.utmMedium || null,
+          utmCampaign: data.utmCampaign || null,
+          deviceType,
+          locale: data.locale || null,
+          country,
+          region: geo.region,
+          city: geo.city,
+          userId,
+          durationMs: data.durationMs ?? null,
+          scrollDepth: data.scrollDepth ?? null,
+          isBot,
+        },
+        select: { id: true },
+      });
+    } catch (err) {
+      // Banco ainda sem as colunas novas: grava no formato anterior para não perder o evento.
+      if (data.eventType === "ENGAGEMENT") throw err;
+      await prisma.analyticsEvent.create({
+        data: {
+          eventType: data.eventType,
+          visitorId: data.visitorId,
+          sessionId: data.sessionId || null,
+          path: data.path,
+          targetLabel: data.targetLabel || null,
+          targetHref: data.targetHref || null,
+          targetArea: data.targetArea || null,
+          elementTag: data.elementTag || null,
+          referrer: cleanReferrer,
+          utmSource: data.utmSource || null,
+          utmMedium: data.utmMedium || null,
+          utmCampaign: data.utmCampaign || null,
+          deviceType,
+          locale: data.locale || null,
+          country,
+          isBot,
+        },
+        select: { id: true },
+      });
+    }
 
     return NextResponse.json({ ok: true });
   } catch {

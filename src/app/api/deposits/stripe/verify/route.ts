@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { confirmDepositAndCredit } from "@/lib/order-service";
-import { isStripeConfigured, retrieveStripeCheckoutSession } from "@/lib/stripe";
+import {
+  isStripeConfigured,
+  resolveStripePaidMethod,
+  retrieveStripeCheckoutSession,
+} from "@/lib/stripe";
 
 export async function GET(req: NextRequest) {
   const user = await getCurrentUser();
@@ -43,6 +47,12 @@ export async function GET(req: NextRequest) {
     const session = await retrieveStripeCheckoutSession(sessionId);
 
     if (session.payment_status === "paid") {
+      if (deposit.method === "STRIPE") {
+        const used = await resolveStripePaidMethod(session.payment_intent).catch(() => null);
+        if (used) {
+          await prisma.deposit.update({ where: { id: deposit.id }, data: { method: used } });
+        }
+      }
       const result = await confirmDepositAndCredit(
         deposit.id,
         `Pagamento confirmado via Stripe (${session.id})`

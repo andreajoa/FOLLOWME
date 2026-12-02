@@ -385,7 +385,7 @@ model SiteSetting {
 
 model AnalyticsEvent {
   id          String   @id @default(cuid())
-  eventType   String   // PAGE_VIEW | CLICK
+  eventType   String   // PAGE_VIEW | CLICK | ENGAGEMENT | SIGNUP | LOGIN
   visitorId   String
   sessionId   String?
   path        String
@@ -400,10 +400,17 @@ model AnalyticsEvent {
   deviceType  String   @default("desktop")
   locale      String?
   country     String?
+  region      String?
+  city        String?
+  userId      String?
+  durationMs  Int?
+  scrollDepth Int?
   isBot       Boolean  @default(false)
   createdAt   DateTime @default(now())
 
   @@index([eventType, createdAt])
+  @@index([userId, createdAt])
+  @@index([createdAt])
   @@index([visitorId, createdAt])
   @@index([path, createdAt])
   @@index([targetArea, createdAt])

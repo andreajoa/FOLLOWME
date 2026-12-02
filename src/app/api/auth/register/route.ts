@@ -9,6 +9,7 @@ import {
   isAdminEmail,
   setSessionCookie,
 } from "@/lib/auth";
+import { recordIdentityEvent } from "@/lib/visitor-intel";
 
 const registerSchema = z.object({
   name: z.string().trim().min(2, "Informe seu nome completo.").max(80),
@@ -96,6 +97,9 @@ export async function POST(req: NextRequest) {
     });
 
     await setSessionCookie(user.id, user.role);
+    if (user.role !== "ADMIN") {
+      await recordIdentityEvent(req, user.id, "SIGNUP");
+    }
     return NextResponse.json({ user }, { status: 201 });
   } catch (err) {
     console.error("Register error:", err);

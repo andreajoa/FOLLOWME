@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { confirmDepositAndCredit } from "@/lib/order-service";
 import {
+  resolveStripePaidMethod,
   StripeWebhookEvent,
   verifyStripeWebhookSignature,
 } from "@/lib/stripe";
@@ -64,6 +65,16 @@ export async function POST(req: NextRequest) {
         session.payment_status === "paid") ||
       event.type === "checkout.session.async_payment_succeeded"
     ) {
+      if (deposit.method === "STRIPE") {
+        // Checkout ofereceu Cartão + Pix: grava a forma que o cliente usou de fato.
+        const used = await resolveStripePaidMethod(session.payment_intent).catch(() => null);
+        const fallback =
+          event.type === "checkout.session.async_payment_succeeded" ? "STRIPE_PIX" : "STRIPE_CARD";
+        await prisma.deposit.update({
+          where: { id: deposit.id },
+          data: { method: used || fallback },
+        });
+      }
       const result = await confirmDepositAndCredit(
         deposit.id,
         `Confirmado automaticamente via webhook Stripe (${event.type})`
