@@ -44,10 +44,9 @@ export function LocaleSwitcher({
         }),
       });
 
-      if (next.locale && (pathname.startsWith("/en") || pathname.startsWith("/pt"))) {
-        const stripped = pathname.replace(/^\/(en|pt)(?=\/|$)/, "") || "";
-        const targetPrefix = next.locale === "pt" ? "/pt" : "/en";
-        router.push(`${targetPrefix}${stripped}`);
+      if (next.locale && /^\/(en|pt|es)(?:\/|$)/.test(pathname)) {
+        const alternate = document.querySelector<HTMLLinkElement>(`link[rel="alternate"][hreflang="${next.locale}"]`);
+        router.push(alternate ? new URL(alternate.href).pathname : `/${next.locale}`);
         router.refresh();
         return;
       }

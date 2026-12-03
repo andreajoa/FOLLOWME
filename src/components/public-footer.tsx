@@ -88,6 +88,8 @@ export function PublicFooter({
                 </Link>
               </li>
               <li>
+                <Link href={`/${locale}/guides`} className="block">{locale === "pt" ? "Guias e ferramentas" : locale === "es" ? "Guías y herramientas" : "Guides and tools"}</Link>
+                <Link href="/es" className="block">Español (América Latina)</Link>
                 <Link href="/en" className="hover:text-white transition-colors">
                   English (USA · UK · CA · AU)
                 </Link>

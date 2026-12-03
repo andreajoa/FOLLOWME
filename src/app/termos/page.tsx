@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Termos de Uso, Garantia de Reposição e Reembolso | FollowMe",
   description:
-    "Política oficial de uso, regras de perfis públicos, reembolso de créditos via Stripe Pix/Cartão e termos de API v2 da FollowMe.",
+    "Consulte as regras de uso do FollowMe para perfis públicos, recargas via Pix ou cartão, reposição conforme o serviço, reembolso de créditos e acesso à API v2.",
   alternates: { canonical: "/termos" },
 };
 
