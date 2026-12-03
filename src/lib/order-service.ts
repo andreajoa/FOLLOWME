@@ -130,7 +130,9 @@ export async function placeSingleOrder(params: PlaceOrderParams) {
         peakerrProviders
       )
     : undefined;
-  if (peakerrPricing && !route) throw new Error(UNAVAILABLE_SERVICE_MESSAGE);
+  // Sem equivalente mais barato compatível: usa o serviço real ligado a este produto
+  // (ID fixo do fornecedor LIVE). Só recusa quando não existe nenhuma rota real.
+  if (peakerrPricing && !route && !hasRealRoute) throw new Error(UNAVAILABLE_SERVICE_MESSAGE);
 
   const totals =
     service.type === "PACKAGE"
@@ -1033,7 +1035,10 @@ export async function processDispatchQueue(limit = 25) {
           quantity, link: order.link, runs, interval,
         }, peakerrProviders)
       : undefined;
-    if (peakerrPricing && !route) continue;
+    const fixedRealRoute =
+      (isRealProvider(svc.provider) && Boolean(svc.providerServiceId)) ||
+      svc.fallbacks.some((fb) => isRealProvider(fb.provider) && Boolean(fb.providerServiceId));
+    if (peakerrPricing && !route && !fixedRealRoute) continue;
     const candidates = route ? [route] : buildDispatchCandidates({
       primary:
         svc.provider && svc.providerServiceId
