@@ -3,6 +3,7 @@ import { caption, earnings, engagementEs } from "./tools";
 import { instagramFollowers, instagramLikes, instagramViews } from "./instagram-core";
 import { instagramComments, instagramReels, instagramStories } from "./instagram-extra";
 import { tiktokFollowers, tiktokLikes, tiktokViews } from "./tiktok";
+import { api, brFollowers, budget, card, noPassword, pix, resellers } from "./specials";
 import { youtubeHours, youtubeLikes, youtubeSubscribers, youtubeViews } from "./youtube";
 
 // One file per product group, each with native EN, PT-BR and ES (LatAm) copy.
@@ -23,4 +24,11 @@ export const groupCopies: GroupCopy[] = [
   youtubeViews,
   youtubeLikes,
   youtubeHours,
+  noPassword,
+  card,
+  pix,
+  brFollowers,
+  budget,
+  resellers,
+  api,
 ];
