@@ -140,7 +140,7 @@ export const instagramStories: GroupCopy = {
     faq: [
       { q: "Do I need a link for each story?", a: "No. The Story views service uses your @username and reaches all stories that are active on the profile when delivery runs." },
       { q: "What happens after twenty-four hours?", a: "Stories expire after a day, so order soon after posting. Views on stories saved to Highlights stay in your archive statistics." },
-      { q: "Can I boost poll votes too?", a: "Yes. The catalog has a separate Story poll votes service for when you want a poll to show participation." },
+      { q: "Do Story views work on a private account?", a: "No. The profile must be public while the order runs, because the service needs to see the active stories. Switch back to private only after delivery finishes." },
       { q: "Will viewers appear in my list?", a: "Story views are delivered as views on the story. Instagram shows viewer lists to you only, and the list depends on how the platform records each view." },
       { q: "Is a private profile supported?", a: "No. Stories must be visible to the public during delivery, so keep the account open until the order finishes." },
       { q: "Can I schedule Story views for a launch day?", a: "Place a new order each time you publish an important sequence. Each order covers the stories active at that moment, so a morning order and an evening order boost different frames." },
@@ -156,7 +156,7 @@ export const instagramStories: GroupCopy = {
         "Because stories expire after twenty-four hours, order shortly after publishing your sequence. If you want a story to stay visible longer, add it to a Highlight on your profile. For a launch day, publish the key frames in the morning, boost them, and then add new frames as the day goes on. Each new order covers whatever is active at that moment.",
       ] },
       { heading: "Pair views with interaction stickers", paragraphs: [
-        "Views show reach, but stickers show conversation. Add a poll, a question box or a quiz so viewers have an easy action to take. The catalog also includes Story poll votes for moments when you want a poll to show participation right away. A link sticker to your product, booking page or latest Reel turns the extra visibility into traffic you can measure.",
+        "Views show reach, but stickers show conversation. Add a poll, a question box or a quiz so viewers have an easy action to take. Reply to every poll answer and question you receive, because those replies keep people watching your next stories. A link sticker to your product, booking page or latest Reel turns the extra visibility into traffic you can measure.",
       ] },
       { heading: "Useful for creators pitching brands", paragraphs: [
         "Many brands pay creators per story frame, and they look at average story views before signing a deal. Consistent numbers make your media kit stronger. If you boost a story that is part of a paid partnership, tell your partner which frames were boosted and share the results honestly. Transparency keeps relationships long and protects your reputation.",
@@ -179,7 +179,7 @@ export const instagramStories: GroupCopy = {
     faq: [
       { q: "Preciso do link de cada story?", a: "Não. O serviço usa o seu @ e alcança todos os stories ativos no perfil no momento da entrega." },
       { q: "O que acontece depois de vinte e quatro horas?", a: "O story expira em um dia, então faça o pedido logo depois de postar. As visualizações de stories salvos nos destaques ficam nas estatísticas do arquivo." },
-      { q: "Dá para impulsionar votos na enquete?", a: "Dá. O catálogo tem um serviço separado de votos em enquete de Stories para quando você quer mostrar participação." },
+      { q: "Funciona com perfil privado?", a: "Não. O perfil precisa estar público enquanto o pedido roda, porque o serviço precisa ver os stories ativos. Volte para privado só depois que a entrega terminar." },
       { q: "Os espectadores aparecem na minha lista?", a: "As visualizações são entregues como visualizações do story. A lista de quem viu é só sua, e o Instagram registra cada visualização do jeito dele." },
       { q: "Funciona em perfil privado?", a: "Não. Os stories precisam estar públicos durante a entrega, então mantenha a conta aberta até o pedido terminar." },
       { q: "Dá para programar visualizações para o dia do lançamento?", a: "Faça um pedido novo a cada sequência importante. Cada pedido cobre os stories ativos naquele momento, então um pedido de manhã e outro à noite impulsionam telas diferentes." },
@@ -195,7 +195,7 @@ export const instagramStories: GroupCopy = {
         "Como o story expira em vinte e quatro horas, faça o pedido logo depois de publicar a sequência. Se quiser que um story fique visível por mais tempo, salve nos destaques do perfil. Num dia de lançamento, publique as telas principais de manhã, impulsione e vá acrescentando novas ao longo do dia. Cada pedido novo cobre o que estiver ativo naquele momento.",
       ] },
       { heading: "Junte visualização com figurinhas de interação", paragraphs: [
-        "Visualização mostra alcance; figurinha mostra conversa. Coloque enquete, caixa de perguntas ou quiz para quem assiste ter uma ação fácil. O catálogo também tem votos em enquete de Stories para quando você quer que a enquete mostre participação na hora. Uma figurinha de link para o produto, a agenda ou o Reel mais recente transforma a visibilidade extra em tráfego que dá para medir.",
+        "Visualização mostra alcance; figurinha mostra conversa. Coloque enquete, caixa de perguntas ou quiz para quem assiste ter uma ação fácil. Responda cada resposta de enquete e cada pergunta que chegar, porque essa conversa faz as pessoas voltarem para os próximos stories. Uma figurinha de link para o produto, a agenda ou o Reel mais recente transforma a visibilidade extra em tráfego que dá para medir.",
       ] },
       { heading: "Útil para quem negocia com marcas", paragraphs: [
         "Muitas marcas pagam criadores por tela de story e olham a média de visualizações antes de fechar. Números constantes deixam o seu mídia kit mais forte. Se impulsionar um story que faz parte de uma publi, avise o parceiro quais telas foram impulsionadas e mostre os resultados com honestidade. Transparência mantém parceria longa e protege a sua reputação.",
@@ -218,7 +218,7 @@ export const instagramStories: GroupCopy = {
     faq: [
       { q: "¿Necesito el enlace de cada historia?", a: "No. El servicio usa tu @usuario y llega a todas las historias activas del perfil durante la entrega." },
       { q: "¿Qué pasa después de veinticuatro horas?", a: "Las historias expiran en un día, así que pide justo después de publicar. Las vistas de historias guardadas en destacadas quedan en las estadísticas del archivo." },
-      { q: "¿Puedo impulsar votos en encuestas?", a: "Sí. El catálogo tiene un servicio aparte de votos en encuestas de historias para cuando quieres mostrar participación." },
+      { q: "¿Funciona con una cuenta privada?", a: "No. El perfil debe estar público mientras corre el pedido, porque el servicio necesita ver las historias activas. Vuelve a privado solo cuando termine la entrega." },
       { q: "¿Los espectadores aparecen en mi lista?", a: "Las vistas se entregan como vistas de la historia. La lista de espectadores solo la ves tú, e Instagram registra cada vista a su manera." },
       { q: "¿Funciona con un perfil privado?", a: "No. Las historias deben ser públicas durante la entrega, así que mantén la cuenta abierta hasta que termine el pedido." },
       { q: "¿Puedo programar vistas para un día de lanzamiento?", a: "Haz un pedido nuevo cada vez que publiques una secuencia importante. Cada pedido cubre las historias activas en ese momento, así que uno por la mañana y otro por la noche impulsan pantallas distintas." },
@@ -234,7 +234,7 @@ export const instagramStories: GroupCopy = {
         "Como las historias expiran en veinticuatro horas, pide poco después de publicar la secuencia. Si quieres que una historia siga visible, guárdala en una destacada de tu perfil. En un día de lanzamiento, publica las pantallas clave por la mañana, impúlsalas y ve sumando nuevas durante el día. Cada pedido nuevo cubre lo que esté activo en ese momento.",
       ] },
       { heading: "Combina vistas con stickers de interacción", paragraphs: [
-        "Las vistas muestran alcance; los stickers muestran conversación. Agrega una encuesta, una caja de preguntas o un quiz para que quien mira tenga una acción fácil. El catálogo incluye votos en encuestas para cuando quieres que una encuesta muestre participación enseguida. Un sticker de enlace a tu producto, tu agenda o tu último Reel convierte la visibilidad extra en tráfico medible.",
+        "Las vistas muestran alcance; los stickers muestran conversación. Agrega una encuesta, una caja de preguntas o un quiz para que quien mira tenga una acción fácil. Responde cada voto de encuesta y cada pregunta que llegue, porque esa conversación hace que la gente vuelva a tus próximas historias. Un sticker de enlace a tu producto, tu agenda o tu último Reel convierte la visibilidad extra en tráfico medible.",
       ] },
       { heading: "Útil para creadores que negocian con marcas", paragraphs: [
         "Muchas marcas pagan a los creadores por pantalla de historia y revisan el promedio de vistas antes de cerrar un acuerdo. Números constantes fortalecen tu media kit. Si impulsas una historia que forma parte de una colaboración pagada, dile a la marca qué pantallas impulsaste y comparte los resultados con honestidad. La transparencia mantiene las relaciones y protege tu reputación.",
@@ -251,18 +251,18 @@ export const instagramComments: GroupCopy = {
   group: "instagram-comments",
   en: {
     intro:
-      "Buy Instagram comments on FollowMe and start real conversations under your posts. {rate} Write each comment yourself for full control, choose random positive comments or pick emoji comments, then paste the post link and the order starts automatically, no password needed.",
+      "Buy Instagram comments on FollowMe and start real conversations under your posts. {rate} Write each comment yourself for full control or pick emoji comments, then paste the post link and the order starts automatically, no password needed.",
     steps: [
       "Copy the link of the post or Reel that should receive comments.",
-      "Choose custom comments, random positive comments or emoji comments.",
+      "Choose custom comments, where you write the text, or emoji comments.",
       "For custom comments, write one comment per line in the order form.",
       "Pay by card and confirm the order.",
       "Reply to the comments to keep the conversation going.",
     ],
     faq: [
       { q: "Can I write the comments myself?", a: "Yes. With custom comments you write every line, so the text matches your product, your language and your tone." },
-      { q: "What are random positive comments?", a: "They are short, generic positive reactions chosen by the service. They are faster to order but you do not control the wording." },
-      { q: "Can comments be in my language?", a: "With custom comments you choose the language. Random and emoji comments are generic, so use custom comments when language matters." },
+      { q: "What is the difference between custom and emoji comments?", a: "Custom comments carry the exact text you write, one comment per line. Emoji comments are short visual reactions chosen by the service, quicker to order when the wording does not matter." },
+      { q: "Can comments be in my language?", a: "Yes. With custom comments you choose the language because you write every line, so English, Portuguese or Spanish all work. Emoji comments fit any language." },
       { q: "How many comments should I order?", a: "Keep the number close to what your posts usually get, plus a modest boost. A few thoughtful comments look more natural than hundreds of identical ones." },
       { q: "Can I pin a comment?", a: "Yes, Instagram lets you pin comments on your own posts. The catalog also offers likes on a specific comment to push a reply to the top." },
       { q: "Can I use comments on a Reel?", a: "Yes. Paste the Reel link just like a post link. Comments on Reels are visible to everyone who opens the clip, which makes them useful for tutorials and product demos." },
@@ -271,8 +271,8 @@ export const instagramComments: GroupCopy = {
       { heading: "Why comments are the most valuable reaction", paragraphs: [
         "A like takes half a second, but a comment shows that someone stopped to think about your post. Visitors read comments to decide whether a product, a creator or a service is worth their time. A post with an active comment section feels alive and invites others to join. That is why comments are often the first thing brands check before inviting a creator to a campaign.",
       ] },
-      { heading: "Three types of comment packages", paragraphs: [
-        "FollowMe offers three ways to add comments. Custom comments let you write every line, perfect for launches where you want questions about sizes, prices or delivery to appear. Random positive comments are quick, generic reactions for when wording matters less. Emoji comments add light, visual reactions that fit lifestyle and entertainment posts. Each package shows its minimum, maximum and average start time in the live table.",
+      { heading: "Custom comments or emoji comments", paragraphs: [
+        "FollowMe offers two ways to add comments. Custom comments let you write every line, perfect for launches where you want questions about sizes, prices or delivery to appear in your own words and language. Emoji comments add light, visual reactions that fit lifestyle, music and entertainment posts when the exact wording matters less. Each package shows its minimum, maximum and average start time in the live table, so you know what to expect before paying.",
       ] },
       { heading: "How to write custom comments that look natural", paragraphs: [
         "Write the way your audience talks. Mix short reactions with real questions, such as whether a product comes in another color or how long shipping takes. Avoid repeating the same phrase and avoid comments that oversell. Questions are especially useful because they give you an opening to reply with details, and those replies help visitors who have the same doubt.",
@@ -291,18 +291,18 @@ export const instagramComments: GroupCopy = {
   },
   pt: {
     intro:
-      "Compre comentários no Instagram na FollowMe e comece conversas de verdade nos seus posts. {rate} Escreva cada comentário você mesmo, escolha comentários positivos aleatórios ou comentários com emoji, cole o link do post e o pedido começa sozinho, sem senha.",
+      "Compre comentários no Instagram na FollowMe e comece conversas de verdade nos seus posts. {rate} Escreva cada comentário você mesmo ou escolha comentários com emoji, cole o link do post e o pedido começa sozinho, sem senha.",
     steps: [
       "Copie o link do post ou Reel que vai receber os comentários.",
-      "Escolha comentários personalizados, positivos aleatórios ou com emoji.",
+      "Escolha comentários personalizados, em que você escreve o texto, ou com emoji.",
       "Nos personalizados, escreva um comentário por linha no formulário.",
       "Pague com Pix ou cartão e confirme o pedido.",
       "Responda os comentários para manter a conversa viva.",
     ],
     faq: [
       { q: "Posso escrever os comentários?", a: "Pode. Nos comentários personalizados você escreve cada linha, então o texto combina com o seu produto, o seu português e o seu jeito de falar." },
-      { q: "O que são comentários positivos aleatórios?", a: "São reações curtas e genéricas escolhidas pelo serviço. São mais rápidos de pedir, mas você não controla o texto." },
-      { q: "Os comentários vêm em português?", a: "Nos personalizados, sim, porque você escreve. Os comentários brasileiros aleatórios também são em português, e os de emoji servem para qualquer idioma." },
+      { q: "Qual a diferença entre comentário personalizado e com emoji?", a: "O personalizado traz exatamente o texto que você escreve, um comentário por linha. O de emoji é uma reação visual curta escolhida pelo serviço, mais rápida de pedir quando o texto não importa." },
+      { q: "Os comentários vêm em português?", a: "Nos personalizados, sim, porque você escreve cada linha em português, com gírias e o jeito do seu público. Os de emoji servem para qualquer idioma." },
       { q: "Quantos comentários devo pedir?", a: "Mantenha perto do que os seus posts costumam ter, com um aumento moderado. Poucos comentários bem escritos parecem mais naturais que centenas iguais." },
       { q: "Dá para fixar um comentário?", a: "Dá, o Instagram permite fixar comentários nos seus posts. O catálogo também tem curtidas em comentário específico para levar uma resposta ao topo." },
       { q: "Funciona em Reel?", a: "Funciona. Cole o link do Reel como faria com um post. Os comentários no Reel aparecem para todo mundo que abre o vídeo, o que ajuda em tutoriais e demonstrações de produto." },
@@ -311,8 +311,8 @@ export const instagramComments: GroupCopy = {
       { heading: "Por que o comentário vale mais", paragraphs: [
         "Uma curtida leva meio segundo; um comentário mostra que alguém parou para pensar no post. Quem visita o perfil lê os comentários para decidir se o produto, o criador ou o serviço vale a pena. Um post com conversa ativa parece vivo e convida outras pessoas a participar. Por isso marcas olham os comentários antes de chamar um criador para campanha.",
       ] },
-      { heading: "Três tipos de pacote de comentários", paragraphs: [
-        "A FollowMe oferece três jeitos de colocar comentários. Os personalizados deixam você escrever cada linha, perfeito para lançamento em que você quer que apareçam dúvidas sobre tamanho, preço ou entrega. Os positivos aleatórios brasileiros são rápidos e genéricos para quando o texto importa menos. Os de emoji trazem reações leves que combinam com post de estilo de vida. Cada pacote mostra mínimo, máximo e tempo médio na tabela ao vivo.",
+      { heading: "Comentário personalizado ou com emoji", paragraphs: [
+        "A FollowMe oferece dois jeitos de colocar comentários. Os personalizados deixam você escrever cada linha em português, perfeito para lançamento em que você quer que apareçam dúvidas sobre tamanho, preço ou entrega do jeito que o seu cliente fala. Os de emoji trazem reações leves que combinam com post de estilo de vida, música e humor quando o texto exato importa menos. Cada pacote mostra mínimo, máximo e tempo médio na tabela ao vivo, então você sabe o que esperar antes de pagar.",
       ] },
       { heading: "Como escrever comentários que parecem naturais", paragraphs: [
         "Escreva do jeito que o seu público fala. Misture reações curtas com perguntas reais, como se o produto tem outra cor ou quanto tempo demora o frete. Não repita a mesma frase e não exagere no elogio. Pergunta é especialmente útil porque abre espaço para você responder com detalhes, e essa resposta ajuda quem tem a mesma dúvida.",
@@ -331,18 +331,18 @@ export const instagramComments: GroupCopy = {
   },
   es: {
     intro:
-      "Compra comentarios de Instagram en FollowMe y empieza conversaciones reales en tus posts. {rate} Escribe cada comentario tú mismo, elige comentarios positivos aleatorios o comentarios con emoji, pega el enlace del post y el pedido empieza solo, sin contraseña.",
+      "Compra comentarios de Instagram en FollowMe y empieza conversaciones reales en tus posts. {rate} Escribe cada comentario tú mismo o elige comentarios con emoji, pega el enlace del post y el pedido empieza solo, sin contraseña.",
     steps: [
       "Copia el enlace del post o Reel que recibirá los comentarios.",
-      "Elige comentarios personalizados, positivos aleatorios o con emoji.",
+      "Elige comentarios personalizados, donde escribes el texto, o con emoji.",
       "En los personalizados, escribe un comentario por línea en el formulario.",
       "Paga con tarjeta y confirma el pedido.",
       "Responde los comentarios para mantener viva la conversación.",
     ],
     faq: [
       { q: "¿Puedo escribir los comentarios?", a: "Sí. Con los comentarios personalizados escribes cada línea, así el texto encaja con tu producto, tu idioma y tu tono." },
-      { q: "¿Qué son los comentarios positivos aleatorios?", a: "Son reacciones cortas y genéricas que elige el servicio. Se piden más rápido, pero no controlas el texto." },
-      { q: "¿Los comentarios pueden estar en español?", a: "Con los personalizados eliges el idioma porque los escribes tú. Los aleatorios y los de emoji son genéricos, así que usa personalizados si el idioma importa." },
+      { q: "¿Qué diferencia hay entre comentarios personalizados y con emoji?", a: "El personalizado lleva exactamente el texto que escribes, un comentario por línea. El de emoji es una reacción visual corta que elige el servicio, más rápida de pedir cuando el texto no importa." },
+      { q: "¿Los comentarios pueden estar en español?", a: "Sí. Con los personalizados eliges el idioma porque escribes cada línea, con las expresiones de tu país. Los de emoji sirven para cualquier idioma." },
       { q: "¿Cuántos comentarios debo pedir?", a: "Mantente cerca de lo que suelen recibir tus posts, con un aumento moderado. Pocos comentarios bien escritos se ven más naturales que cientos iguales." },
       { q: "¿Puedo fijar un comentario?", a: "Sí, Instagram permite fijar comentarios en tus posts. El catálogo también ofrece likes para un comentario concreto y llevar una respuesta arriba." },
       { q: "¿Sirve para un Reel?", a: "Sí. Pega el enlace del Reel igual que el de un post. Los comentarios en Reels los ve todo el que abre el clip, lo que ayuda en tutoriales y demostraciones de producto." },
@@ -351,8 +351,8 @@ export const instagramComments: GroupCopy = {
       { heading: "Por qué el comentario vale más", paragraphs: [
         "Un like toma medio segundo; un comentario muestra que alguien se detuvo a pensar en tu post. Quien visita tu perfil lee los comentarios para decidir si el producto, el creador o el servicio vale la pena. Un post con conversación activa se siente vivo e invita a otros a participar. Por eso las marcas revisan los comentarios antes de invitar a un creador a una campaña.",
       ] },
-      { heading: "Tres tipos de paquetes", paragraphs: [
-        "FollowMe ofrece tres formas de sumar comentarios. Los personalizados te dejan escribir cada línea, ideal para lanzamientos donde quieres que aparezcan preguntas sobre tallas, precios o envíos. Los positivos aleatorios son reacciones rápidas y genéricas para cuando el texto importa menos. Los de emoji agregan reacciones ligeras que encajan con posts de estilo de vida. Cada paquete muestra mínimo, máximo y tiempo medio en la tabla en vivo.",
+      { heading: "Comentarios personalizados o con emoji", paragraphs: [
+        "FollowMe ofrece dos formas de sumar comentarios. Los personalizados te dejan escribir cada línea en tu idioma, ideal para lanzamientos donde quieres que aparezcan preguntas sobre tallas, precios o envíos con las palabras de tus clientes. Los de emoji agregan reacciones ligeras que encajan con posts de estilo de vida, música y humor cuando el texto exacto importa menos. Cada paquete muestra mínimo, máximo y tiempo medio en la tabla en vivo, así sabes qué esperar antes de pagar.",
       ] },
       { heading: "Cómo escribir comentarios naturales", paragraphs: [
         "Escribe como habla tu público. Mezcla reacciones cortas con preguntas reales, como si el producto viene en otro color o cuánto tarda el envío. No repitas la misma frase ni exageres los elogios. Las preguntas son especialmente útiles porque te dan la oportunidad de responder con detalles, y esa respuesta ayuda a quien tiene la misma duda.",

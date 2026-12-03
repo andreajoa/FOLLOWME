@@ -17,6 +17,7 @@ const names: Record<string, RegExp> = {
   stories: /stor(y|ies)/i,
   reels: /reels?/i,
   hours: /horas|watch (time|hours)/i,
+  saves: /salvamentos?|\bsaves?\b/i,
   views: /visualiza|views?|reproducci/i,
 };
 

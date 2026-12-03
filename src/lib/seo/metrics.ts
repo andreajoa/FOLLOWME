@@ -156,9 +156,9 @@ const metrics: Metric[] = [
       "Verifica que los comentarios estén abiertos. Para textos personalizados, prepara un comentario por línea y revisa el idioma.",
     ],
     comparison: [
-      "Custom comments use the supplied text. A random comment tier gives the buyer less control over wording.",
-      "Comentários personalizados usam o texto enviado. A modalidade aleatória dá menos controle sobre as palavras.",
-      "Los comentarios personalizados usan el texto enviado. La modalidad aleatoria ofrece menos control sobre las palabras.",
+      "Custom comments use the supplied text. An emoji comment tier gives the buyer less control over wording.",
+      "Comentários personalizados usam o texto enviado. A modalidade com emoji dá menos controle sobre as palavras.",
+      "Los comentarios personalizados usan el texto enviado. La modalidad con emoji ofrece menos control sobre las palabras.",
     ],
     question: [
       "May I supply my own wording?",
