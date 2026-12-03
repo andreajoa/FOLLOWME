@@ -6,6 +6,7 @@ import { fetchProviderBalance, fetchProviderServices, type RemoteSmmService } fr
 import { isRealProvider } from "@/lib/provider-guard";
 import { suggestRemoteService } from "@/lib/service-matching";
 import { processDispatchQueue } from "@/lib/order-service";
+import { cheapestCompatibleService, isLivePeakerr, usesPeakerrPricing } from "@/lib/peakerr-routing";
 
 export const dynamic = "force-dynamic";
 
@@ -89,11 +90,36 @@ export async function GET() {
     });
   }
 
+  const livePeakerrs = providers.filter((p) => isLivePeakerr(p) && catalogs.has(p.id));
+
+  /**
+   * Seguidores/curtidas/views comuns são vendidos pela rota automática (order-service):
+   * no pedido, o site escolhe o serviço MAIS BARATO do Peakerr compatível com o que foi pedido
+   * (país, gênero, reposição, cancelamento, tipo). Aqui simulamos exatamente essa escolha.
+   */
+  const autoRouteFor = (s: (typeof services)[number], quantity: number) => {
+    let best: { providerName: string; providerServiceId: string; remoteName: string; costPer1000Brl: number } | null = null;
+    for (const p of livePeakerrs) {
+      const route = cheapestCompatibleService(s, { quantity, link: "" }, catalogs.get(p.id)!);
+      if (!route) continue;
+      const cost = Math.round(route.service.rate * Math.max(0.01, p.currencyRate) * 10000) / 10000;
+      if (!best || cost < best.costPer1000Brl) {
+        best = { providerName: p.name, providerServiceId: route.service.service, remoteName: route.service.name, costPer1000Brl: cost };
+      }
+    }
+    return best;
+  };
+
   const rows = services.map((s) => {
-    const routedReal =
-      (isRealProvider(s.provider) && Boolean(s.providerServiceId)) ||
-      s.fallbacks.some((fb) => isRealProvider(fb.provider) && Boolean(fb.providerServiceId));
-    const suggestions = routedReal
+    const automatic = usesPeakerrPricing(s) && livePeakerrs.length > 0;
+    const sampleQty = Math.min(s.max, Math.max(s.min, 1000));
+    const autoRoute = automatic ? autoRouteFor(s, sampleQty) : null;
+    const autoRouteAtMin = automatic ? autoRouteFor(s, s.min) : null;
+    const routedReal = automatic
+      ? Boolean(autoRoute && autoRouteAtMin)
+      : (isRealProvider(s.provider) && Boolean(s.providerServiceId)) ||
+        s.fallbacks.some((fb) => isRealProvider(fb.provider) && Boolean(fb.providerServiceId));
+    const suggestions = routedReal || automatic
       ? []
       : realProviders
           .map((p) => {
@@ -130,6 +156,16 @@ export async function GET() {
       min: s.min,
       max: s.max,
       routedReal,
+      routeMode: automatic ? "auto-cheapest" : "fixed",
+      autoRoute: autoRoute
+        ? {
+            ...autoRoute,
+            sampleQuantity: sampleQty,
+            availableAtMin: Boolean(autoRouteAtMin),
+            marginPercent: s.rate > 0 ? Math.round(((s.rate - autoRoute.costPer1000Brl) / s.rate) * 1000) / 10 : null,
+            markupPercent: autoRoute.costPer1000Brl > 0 ? Math.round(((s.rate - autoRoute.costPer1000Brl) / autoRoute.costPer1000Brl) * 1000) / 10 : null,
+          }
+        : null,
       currentProvider: s.provider ? { name: s.provider.name, mode: s.provider.mode } : null,
       currentProviderServiceId: s.providerServiceId,
       suggestion: suggestions[0] ?? null,

@@ -207,6 +207,67 @@ entry(
   },
 );
 
+entry(
+  "pt",
+  "br-likes",
+  "Comprar curtidas brasileiras no Instagram",
+  "Escolha a opção de curtidas brasileiras quando quem confere a lista de reações deve encontrar perfis do Brasil.",
+  [
+    "Copie o link público do post.",
+    "Escolha a opção de curtidas brasileiras.",
+    "Confira a quantidade antes de pagar.",
+  ],
+  "Curtidas mundiais custam menos, mas a lista de quem curtiu mostra perfis de vários países. Para post em português, a opção brasileira mantém a coerência.",
+  "Posso escolher em qual post as curtidas entram?",
+  "Sim. Cada pedido usa o link de uma publicação específica.",
+  { platform: "instagram", metric: "likes", categorySlug: "instagram-engajamento" },
+);
+entry(
+  "pt",
+  "world-followers",
+  "Comprar seguidores mundiais no Instagram",
+  "Seguidores mundiais aumentam o número do perfil pelo menor custo quando a origem da audiência não faz diferença.",
+  [
+    "Confirme que o perfil está público.",
+    "Compare reposição e velocidade.",
+    "Informe o @ e a quantidade.",
+  ],
+  "Seguidores brasileiros custam mais e combinam com negócio local; os mundiais entregam volume com preço menor para conteúdo sem fronteira de idioma.",
+  "Seguidor mundial tem reposição?",
+  "Há opção com reposição longa e opção sem reposição; a tabela mostra qual é qual.",
+  { platform: "instagram", metric: "followers", categorySlug: "instagram-seguidores-global" },
+);
+entry(
+  "pt",
+  "follower-prices",
+  "Quanto custa comprar seguidores no Instagram",
+  "O preço por mil seguidores varia com a origem, a reposição e a qualidade do perfil; a tabela ao vivo mostra cada faixa em reais.",
+  [
+    "Escolha origem e reposição.",
+    "Multiplique o preço por mil pela quantidade.",
+    "Confira o total na tela de pedido.",
+  ],
+  "Comparar só o preço por mil engana: inclua no cálculo a reposição e o custo de pedir de novo se o número cair.",
+  "O total aparece antes de pagar?",
+  "Sim. A tela de pedido calcula o total da quantidade escolhida antes do pagamento.",
+  { platform: "instagram", metric: "followers" },
+);
+entry(
+  "pt",
+  "ig-saves",
+  "Comprar salvamentos no Instagram",
+  "Salvamentos reforçam posts úteis, como carrosséis e guias, e aparecem no Insights da publicação.",
+  [
+    "Escolha um post útil.",
+    "Copie o link público.",
+    "Defina a quantidade e pague.",
+  ],
+  "Curtidas aparecem para todos os visitantes; salvamentos ficam no Insights e mostram interesse em voltar ao conteúdo.",
+  "Quem vê o número de salvamentos?",
+  "Só o dono da conta, pelo Insights do post.",
+  { platform: "instagram", metric: "saves", categorySlug: "instagram-engajamento" },
+);
+
 const meta = {
   name: "Meta · Inauthentic engagement on Instagram",
   url: "https://about.fb.com/news/2019/04/preventing-inauthentic-behavior-on-instagram/",

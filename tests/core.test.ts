@@ -223,7 +223,7 @@ describe("FollowMe Core Engine", () => {
     expect(getServiceMarketRate(sampleService, "USD")).toBe(14.99);
   });
 
-  it("enforces Brazil-only Black Friday pricing with automatic 2x switch on Dec 15 00:00 BRT", () => {
+  it("enforces Brazil-only Black Friday tags and keeps the same price after Dec 15 00:00 BRT", () => {
     const duringBf = new Date("2026-12-14T23:59:59-03:00");
     const exactCutoff = new Date("2026-12-15T00:00:00-03:00");
     expect(exactCutoff.toISOString()).toBe(BLACK_FRIDAY_ENDS_AT_ISO);
@@ -250,9 +250,9 @@ describe("FollowMe Core Engine", () => {
       isBlackFriday: false,
     });
 
-    // Fail-safe BRL pricing: before Dec 15 = BF rate; at Dec 15 before cron = 2x; after cron finalized = stored rate (no double-doubling!)
+    // Owner rule 03/12/2026: the price never doubles when Black Friday ends
     expect(getEffectiveBrlRate(24.9, DEFAULT_BLACK_FRIDAY_CONFIG, duringBf)).toBe(24.9);
-    expect(getEffectiveBrlRate(24.9, DEFAULT_BLACK_FRIDAY_CONFIG, exactCutoff)).toBe(49.8);
+    expect(getEffectiveBrlRate(24.9, DEFAULT_BLACK_FRIDAY_CONFIG, exactCutoff)).toBe(24.9);
     const finalizedConfig = {
       enabled: false,
       endsAt: BLACK_FRIDAY_ENDS_AT_ISO,

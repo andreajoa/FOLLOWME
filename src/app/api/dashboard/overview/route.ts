@@ -753,7 +753,8 @@ export async function GET(req: NextRequest) {
     if (ts >= dayStart.getTime()) ordersDayCount++;
     if (ts >= rangeStart.getTime()) {
       ordersRangeCount++;
-      profitRangeBrl += ord.profit;
+      // Pedido cancelado/estornado não gera lucro.
+      if (ord.status !== "CANCELED" && ord.status !== "REFUNDED") profitRangeBrl += ord.profit;
       const bKey = getBrtBucketKey(ord.createdAt, range);
       bucketOrdersMap.set(bKey, (bucketOrdersMap.get(bKey) || 0) + 1);
     }

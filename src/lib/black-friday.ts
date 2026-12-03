@@ -125,11 +125,9 @@ export function isBrazilBlackFridayActive(
 }
 
 /**
- * Returns the authoritative BRL rate for a service.
- * Fail-safe: if Dec 15 00:00 BRT has already passed before the cron persists
- * the 2x update in PostgreSQL, this immediately returns 2x so expired promo
- * rates are never billed. Once finalizedAt is set, DB already stores the 2x
- * regular rate, so this returns rawRate untouched (never doubles twice).
+ * Returns the authoritative BRL rate for a service: always the stored rate.
+ * Owner rule (03/12/2026): when Black Friday ends the price does NOT double;
+ * only the Black Friday tag and notices disappear.
  */
 export function getEffectiveBrlRate(
   rawRate: number,
@@ -137,9 +135,8 @@ export function getEffectiveBrlRate(
   now: Date = new Date()
 ): number {
   const safe = Number.isFinite(rawRate) ? rawRate : 0;
-  if (config.enabled && !config.finalizedAt && isBlackFridayEndedByTime(config, now)) {
-    return roundCurrency(safe * BLACK_FRIDAY_REGULAR_MULTIPLIER);
-  }
+  void config;
+  void now;
   return safe;
 }
 

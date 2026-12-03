@@ -5,6 +5,7 @@ import { instagramComments, instagramReels, instagramStories } from "./instagram
 import { tiktokFollowers, tiktokLikes, tiktokViews } from "./tiktok";
 import { vsFolzora, vsGanar, vsGrowvib, vsSigai, vsSuma, vsTopfama } from "./comparisons";
 import { api, brFollowers, budget, card, noPassword, pix, resellers } from "./specials";
+import { brLikes, followerPrices, igSaves, worldFollowers } from "./pt-longtail";
 import { youtubeHours, youtubeLikes, youtubeSubscribers, youtubeViews } from "./youtube";
 
 // One file per product group, each with native EN, PT-BR and ES (LatAm) copy.
@@ -28,6 +29,10 @@ export const groupCopies: GroupCopy[] = [
   noPassword,
   card,
   pix,
+  brLikes,
+  worldFollowers,
+  followerPrices,
+  igSaves,
   brFollowers,
   budget,
   resellers,
