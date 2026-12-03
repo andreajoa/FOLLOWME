@@ -28,7 +28,7 @@ const copies: Copy[] = [
 ];
 
 export type LocalCopy = Pick<Draft, "intro" | "steps" | "faq" | "sections"> &
-  Partial<Pick<Draft, "comparison" | "sources" | "source">>;
+  Partial<Pick<Draft, "comparison" | "sources" | "source" | "benchmark">>;
 export type GroupCopy = { group: string } & Partial<Record<Draft["locale"], LocalCopy>>;
 import { groupCopies } from "./metric-copy";
 
