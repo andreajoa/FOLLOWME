@@ -61,6 +61,12 @@ export default {
       "paragraphs": [
         "Registre a taxa, o número de posts e quais interações entraram no cálculo. Alguém que salvou e curtiu a receita contribuiu com duas ações quando ambas fazem parte da fórmula. Por isso a taxa não revela quantas pessoas diferentes reagiram. Se você compara curtidas de Instagram para um post específico, identifique qualquer intervenção no registro da análise. Para medir intenção de preparar a receita, observe também perguntas sobre os ingredientes, salvamentos e pedidos de substituição."
       ]
+    },
+    {
+      "heading": "Use também no TikTok e no YouTube",
+      "paragraphs": [
+        "A mesma conta vale para TikTok e YouTube, desde que interações e seguidores ou inscritos venham da mesma rede e do mesmo período. Repita todo mês com as mesmas regras e você enxerga se o conteúdo está melhorando de verdade."
+      ]
     }
   ],
   "platform": "instagram",

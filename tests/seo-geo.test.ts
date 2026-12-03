@@ -302,7 +302,13 @@ const generated = urls.flatMap(({ url }) => {
   return [g];
 });
 const words = (value: string) => value.toLowerCase().normalize("NFKC").match(/[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*/gu) || [];
-const prose = (g: Guide) => g.sections?.flatMap(s => s.paragraphs).join(" ") || "";
+// Visible editorial copy: direct answer, sections, steps and questions (tables excluded).
+const prose = (g: Guide) => [
+  g.intro.replace("{rate}", ""),
+  ...(g.sections?.flatMap(s => s.paragraphs) || []),
+  ...g.steps,
+  ...g.faq.flatMap(f => [f.q, f.a]),
+].join(" ");
 const sampleOffer = { id: 12, name: "Public test service", rate: 7.25, min: 10, max: 5000, dripfeed: true, refillDays: 9, time: "1 hour" };
 const candidates = ["instagram-followers", "instagram-likes", "instagram-views", "instagram-reels-views", "instagram-story-views", "instagram-comments", "tiktok-followers", "tiktok-likes", "tiktok-views", "youtube-subscribers", "youtube-views", "youtube-likes", "youtube-watch-hours"];
 

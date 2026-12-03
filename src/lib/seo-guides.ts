@@ -4,6 +4,7 @@ import { guide, type Guide } from "./seo/content";
 import { metricDrafts } from "./seo/metrics";
 import { regionalDrafts } from "./seo/markets";
 import { editorial } from "./seo/editorial";
+import { withCopy } from "./seo/overrides";
 
 export { buildInternationalAlternates } from "./seo-origin";
 export const GLOBAL_SERVED_COUNTRIES = [
@@ -24,7 +25,7 @@ export const GEO_KEYWORD_PAGES = [
   ...metricDrafts,
   ...regionalDrafts,
   ...editorial,
-].map(guide);
+].map((d) => guide(withCopy(d)));
 export const pagePath = (p: Guide) => `/${p.locale}/${p.slug}`;
 export const findGeoKeywordPage = (locale: string, slug: string) =>
   GEO_KEYWORD_PAGES.find((p) => p.locale === locale && p.slug === slug);
