@@ -1,3 +1,4 @@
+import { SITE } from "@/lib/seo-origin";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser, getRequestPreferences } from "@/lib/auth";
@@ -20,10 +21,10 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: isPt
       ? "Catálogo Completo de Serviços SMM e Preços | FollowMe"
-      : "Full Social Growth Service Catalog & Live USD Rates | FollowMe",
+      : "Social growth service catalog and live rates | FollowMe",
     description: isPt
-      ? "Compare todos os 26 serviços ativos para Instagram, TikTok, YouTube, Facebook, Telegram, X e Spotify com preços por 1.000 unidades em Reais e reposição garantida."
-      : "Compare all 26 live services for Instagram, TikTok, YouTube, Facebook, Telegram, X, and Spotify with transparent per-1,000 USD pricing and refill warranties.",
+      ? "Compare os serviços ativos por rede e consulte os limites, as tarifas em reais e as condições de reposição de seguidores, visualizações e curtidas do catálogo."
+      : "Browse active services by network, compare the rate and quantity limits for each package, and check its refill terms before choosing your public destination.",
     alternates: { canonical: "/servicos" },
   };
 }
@@ -58,7 +59,7 @@ export default async function PublicServicesPage() {
   }
 
   const isPt = prefs.locale === "pt";
-  const appUrl = (process.env.APP_URL || "https://followm.click").replace(/\/+$/, "");
+  const appUrl = SITE;
 
   const catalogJsonLd = {
     "@context": "https://schema.org",

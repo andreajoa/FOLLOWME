@@ -128,8 +128,8 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
       visualCaption: "Automated delivery · Stripe checkout",
     },
     proofStrip: [
-      { value: 42800, suffix: "+", label: "Orders delivered" },
-      { value: 2, suffix: " min", label: "Average start time" },
+      { value: 24, suffix: "/7", label: "Automated checkout" },
+      { value: 3, suffix: "", label: "Languages: EN · PT · ES" },
       { value: 0, suffix: "", label: "Passwords ever asked" },
       { value: 365, suffix: "d", label: "Max refill protection" },
     ],
@@ -235,7 +235,7 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
         },
         {
           q: "How fast does delivery start after checkout?",
-          a: "Most follower, like, and view orders start automatically within 2 to 15 minutes after confirmation. You can also enable Drip-Feed inside the dashboard for gradual, natural-looking delivery.",
+          a: "Orders are sent automatically as soon as payment is confirmed. Each package shows its own average start time in the catalog, and eligible services offer Drip-Feed for gradual delivery.",
         },
         {
           q: "What happens if followers drop after delivery?",
@@ -292,8 +292,8 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
       visualCaption: "Entrega automática · Pix e Cartão via Stripe",
     },
     proofStrip: [
-      { value: 42800, suffix: "+", label: "Pedidos entregues" },
-      { value: 2, suffix: " min", label: "Início médio" },
+      { value: 24, suffix: "/7", label: "Checkout automático" },
+      { value: 3, suffix: "", label: "Idiomas: PT · EN · ES" },
       { value: 0, suffix: "", label: "Senhas solicitadas" },
       { value: 365, suffix: "d", label: "Garantia máxima de refil" },
     ],
@@ -399,7 +399,7 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
         },
         {
           q: "Quanto tempo demora para começar a entrega?",
-          a: "A maioria dos pedidos de seguidores, curtidas e visualizações inicia automaticamente entre 2 e 15 minutos após a confirmação. Você também pode ativar Drip-Feed para entrega gradual.",
+          a: "Os pedidos são enviados automaticamente assim que o pagamento é confirmado. Cada pacote mostra o próprio tempo médio de início no catálogo, e os serviços elegíveis oferecem Drip-Feed para entrega gradual.",
         },
         {
           q: "E se cair algum seguidor depois da entrega?",
@@ -456,8 +456,8 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
       visualCaption: "Entrega automatizada · Pago Stripe",
     },
     proofStrip: [
-      { value: 42800, suffix: "+", label: "Pedidos entregados" },
-      { value: 2, suffix: " min", label: "Inicio promedio" },
+      { value: 24, suffix: "/7", label: "Pago automático" },
+      { value: 3, suffix: "", label: "Idiomas: ES · EN · PT" },
       { value: 0, suffix: "", label: "Contraseñas pedidas" },
       { value: 365, suffix: "d", label: "Máxima reposición" },
     ],
@@ -562,7 +562,7 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
         },
         {
           q: "¿Qué tan rápido empieza la entrega?",
-          a: "La mayoría de pedidos inician entre 2 y 15 minutos tras la confirmación.",
+          a: "Los pedidos se envían automáticamente al confirmarse el pago. Cada paquete muestra su propio tiempo medio de inicio en el catálogo.",
         },
         {
           q: "¿Qué pasa si bajan algunos seguidores?",

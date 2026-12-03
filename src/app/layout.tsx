@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { SITE } from "@/lib/seo-origin";
 import "./globals.css";
 import { getRequestPreferences } from "@/lib/auth";
 import { getSiteSettings } from "@/lib/settings";
@@ -14,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
   const brand = settings?.brandName || "FollowMe";
   const copy = getLandingCopy(prefs.locale);
-  const appUrl = (process.env.APP_URL || "https://followm.click").replace(/\/+$/, "");
+  const appUrl = SITE;
 
   return {
     metadataBase: new URL(appUrl),
@@ -53,7 +55,7 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     alternates: {
       canonical: "/",
-      languages: buildInternationalAlternates("/en", "/pt"),
+      languages: buildInternationalAlternates("/en", "/pt", "/es"),
       types: {
         "text/plain": "/llms.txt",
       },
@@ -64,7 +66,7 @@ export async function generateMetadata(): Promise<Metadata> {
       url: appUrl,
       siteName: brand,
       locale: prefs.locale === "pt" ? "pt_BR" : prefs.locale === "es" ? "es_ES" : "en_US",
-      alternateLocale: ["en_US", "en_CA", "en_GB", "en_AU", "pt_BR"],
+      alternateLocale: ["en_US", "en_CA", "en_GB", "en_AU", "pt_BR", "es_419"],
       type: "website",
       images: [
         {
@@ -93,8 +95,9 @@ export default async function RootLayout({
     locale: "en" as const,
     currency: "USD" as const,
   }));
+  const pageLanguage = (await headers()).get("x-followme-page-language") || prefs.locale;
   const htmlLang =
-    prefs.locale === "pt" ? "pt-BR" : prefs.locale === "es" ? "es" : "en-US";
+    pageLanguage === "pt" ? "pt-BR" : pageLanguage === "es" ? "es" : "en";
 
   return (
     <html lang={htmlLang}>

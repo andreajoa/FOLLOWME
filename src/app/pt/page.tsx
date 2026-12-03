@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   description: copy.metaDescription,
   alternates: {
     canonical: "/pt",
-    languages: buildInternationalAlternates("/en", "/pt"),
+    languages: buildInternationalAlternates("/en", "/pt", "/es"),
   },
   openGraph: {
     title: copy.metaTitle,

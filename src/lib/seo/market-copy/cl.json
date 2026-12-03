@@ -1,0 +1,62 @@
+{
+  "title": "Panel SMM Chile: comprar seguidores Instagram Chile",
+  "intro": "FollowMe permite a compradores en Chile consultar opciones de seguidores de Instagram y añadir saldo en dólares mediante tarjeta con Stripe. {rate} Prepara el equivalente en pesos chilenos y revisa qué cuenta recibirá el pedido. El país de facturación no acredita que la audiencia sea chilena.",
+  "sections": [
+    {
+      "heading": "Distribuir el gasto de un anuncio de temporada",
+      "paragraphs": [
+        "Una tienda que lanza una colección puede reservar una parte de su presupuesto en CLP para fotos, otra para anuncios y otra para servicios de perfil. Antes de pagar, deja cada partida en una línea y convierte solo la parte que se cobrará en dólares. Si las fotos se pagan en pesos y la recarga en USD, guarda cada comprobante en su moneda. Así puedes comparar el gasto aprobado con el gasto final aunque cambie la conversión aplicada por tu tarjeta."
+      ]
+    },
+    {
+      "heading": "Separar la colección del perfil de la tienda",
+      "paragraphs": [
+        "Cuando la campaña usa una publicación de lanzamiento, el enlace al carrusel lleva a la prenda y a sus detalles. Para seguidores el destino es la cuenta que seguirá mostrando la colección. Comprueba quién publicará los cambios de stock o las nuevas tallas. Si esa información reside en otro perfil, dirigir la atención al primero puede dificultar la atención al comprador. Mantén visible en la biografía el destino donde se revisan condiciones de despacho o retiro, especialmente si son distintas según la zona."
+      ]
+    },
+    {
+      "heading": "Qué cuenta la fuente sobre Instagram en Chile",
+      "paragraphs": [
+        "El informe Digital 2026 Chile sitúa en 13,5 millones el alcance publicitario potencial que mostraban las herramientas de Instagram a finales de 2025. Es una referencia para decidir si investigar ese canal. Para decidir qué producto dejar en catálogo, necesitas información más cercana a la compra: visitas a la ficha de una talla, consultas sobre despacho y pedidos terminados. Una audiencia nacional amplia puede convivir con poca demanda para una prenda que solo está disponible en una tienda concreta."
+      ]
+    },
+    {
+      "heading": "Cuándo dejar el presupuesto para otro momento",
+      "paragraphs": [
+        "Si la producción todavía no confirma existencias o el perfil va a cambiar de nombre, resuelve esas cuestiones antes de reservar seguidores. Un lanzamiento con un contador mayor y un enlace sin disponibilidad puede atraer preguntas que nadie logra resolver. Prueba la ruta desde el perfil hasta el producto en el teléfono de alguien que nunca haya iniciado sesión. Comprueba que se entiende dónde comprar. Cuando tu objetivo sea vender en una comuna determinada, investiga promoción con ubicación definida y mide resultados de esa zona."
+      ]
+    }
+  ],
+  "steps": [
+    "Aclara qué cuenta conservará el catálogo y las actualizaciones de stock.",
+    "Revisa público, cantidad y condiciones de la opción elegida.",
+    "Aprueba el subtotal en USD y su estimación en CLP para la tarjeta.",
+    "Envía un solo pedido para el perfil confirmado y consulta su historial."
+  ],
+  "faq": [
+    {
+      "q": "¿Esta página permite pagar directamente en pesos chilenos?",
+      "a": "La tarifa internacional está en USD. Verifica con el emisor cómo aparecerá el cargo en tu tarjeta."
+    },
+    {
+      "q": "¿Debo enviar el carrusel de la colección?",
+      "a": "Para seguidores selecciona la cuenta pública de la tienda. El carrusel corresponde a métricas de esa publicación."
+    },
+    {
+      "q": "¿Puedo elegir una comuna desde el título de la página?",
+      "a": "El título indica el mercado comprador. La ficha debe especificar cualquier segmentación disponible."
+    },
+    {
+      "q": "¿Quién confirma un cambio entre el precio estimado y el cargo en CLP?",
+      "a": "Compara la recarga en USD con el movimiento final y consulta con el emisor la conversión aplicada."
+    },
+    {
+      "q": "¿Qué dato conviene guardar además del contador de seguidores?",
+      "a": "Guarda consultas de stock y pedidos completados por zona cuando la campaña sea comercial."
+    }
+  ],
+  "referenceTopics": [
+    "order",
+    "policy"
+  ]
+}

@@ -108,7 +108,7 @@ const PLATFORM_COPY: Record<PlatformSlug, Record<"en" | "pt", PlatformCopyBundle
         "Order TikTok followers, fast video views, and stable likes in USD. Zero password required, instant delivery start, and 30-day refill protection.",
       benefits: [
         "Reach the 1,000-follower threshold for TikTok LIVE faster",
-        "High-speed video views starting at $1.49 per 1,000",
+        "High-speed video views with live per-1,000 pricing",
         "One-time Stripe checkout in USD with real-time status tracking",
       ],
       faq: [
@@ -118,7 +118,7 @@ const PLATFORM_COPY: Record<PlatformSlug, Record<"en" | "pt", PlatformCopyBundle
         },
         {
           q: "How fast do TikTok views and likes start?",
-          a: "Most TikTok view and like orders begin delivering within 1 to 10 minutes after checkout.",
+          a: "Orders start automatically after payment confirmation. Each package in the selector shows its own average start time, so you can compare speed before ordering.",
         },
       ],
     },
@@ -133,7 +133,7 @@ const PLATFORM_COPY: Record<PlatformSlug, Record<"en" | "pt", PlatformCopyBundle
         "Pacotes claros de seguidores, visualizações rápidas e curtidas para TikTok em Reais com Pix automático via Stripe e garantia de reposição.",
       benefits: [
         "Ajuda a bater os 1.000 seguidores para liberar TikTok Live",
-        "Visualizações rápidas a partir de R$ 0,79 por 1.000",
+        "Visualizações rápidas com preço por 1.000 atualizado ao vivo",
         "Sem senha: informe apenas o link público do perfil ou vídeo",
       ],
       faq: [
@@ -143,7 +143,7 @@ const PLATFORM_COPY: Record<PlatformSlug, Record<"en" | "pt", PlatformCopyBundle
         },
         {
           q: "Em quanto tempo entram as visualizações e curtidas?",
-          a: "Visualizações no TikTok costumam iniciar em 1 a 5 minutos após a confirmação do pedido.",
+          a: "Os pedidos começam automaticamente após a confirmação do pagamento. Cada pacote no seletor mostra o próprio tempo médio de início, para você comparar antes de contratar.",
         },
       ],
     },
@@ -201,6 +201,36 @@ const PLATFORM_COPY: Record<PlatformSlug, Record<"en" | "pt", PlatformCopyBundle
     },
   },
 };
+
+const PRICE_QUESTION = /cost|custam/i;
+
+function withLivePriceAnswer(
+  items: LandingFaqItem[],
+  platform: PlatformSlug,
+  lang: "en" | "pt",
+  currency: AppCurrency,
+  services: StorefrontService[]
+): LandingFaqItem[] {
+  const followers = services.filter((s) => s.metricType === "followers");
+  if (!followers.length) {
+    return items.filter((item) => !PRICE_QUESTION.test(item.q));
+  }
+  const rates = followers.map((s) => getServiceMarketRate(s, currency));
+  const min = Math.min(...rates);
+  const refillDays = followers.filter((s) => s.refill).map((s) => s.refillDays);
+  const fmt = (v: number) => formatCurrencyAmount(v, currency);
+  const name = platform === "instagram" ? "Instagram" : platform === "tiktok" ? "TikTok" : "YouTube";
+  const refill = refillDays.length
+    ? lang === "pt"
+      ? ` Os pacotes com reposição cobrem de ${Math.min(...refillDays)} a ${Math.max(...refillDays)} dias.`
+      : ` Packages with refill cover ${Math.min(...refillDays)} to ${Math.max(...refillDays)} days.`
+    : "";
+  const answer =
+    lang === "pt"
+      ? `Hoje, 1.000 seguidores no ${name} na FollowMe começam em ${fmt(min)}, com ${followers.length} opções no catálogo.${refill} Os preços vêm do catálogo ao vivo mostrado acima.`
+      : `Right now, 1,000 ${name} followers on FollowMe start at ${fmt(min)}, across ${followers.length} catalog options.${refill} Prices come from the live catalog shown above.`;
+  return items.map((item) => (PRICE_QUESTION.test(item.q) ? { ...item, a: answer } : item));
+}
 
 export function buildPlatformMetadata(
   platform: PlatformSlug,
@@ -275,6 +305,8 @@ export async function PlatformSeoPage({
 
   const platformOnly = storefrontServices.filter((s) => s.network === platform);
 
+  const faq = withLivePriceAnswer(bundle.faq, platform, langKey, currency, platformOnly);
+
   const updatedIso = new Date().toISOString().slice(0, 10);
 
   const jsonLd = {
@@ -329,7 +361,7 @@ export async function PlatformSeoPage({
       },
       {
         "@type": "FAQPage",
-        mainEntity: bundle.faq.map((f) => ({
+        mainEntity: faq.map((f) => ({
           "@type": "Question",
           name: f.q,
           acceptedAnswer: { "@type": "Answer", text: f.a },
@@ -468,7 +500,7 @@ export async function PlatformSeoPage({
               <h2 className="font-[family-name:var(--font-display)] text-2xl sm:text-3xl font-black tracking-[-0.04em] mb-6">
                 {locale === "pt" ? "Dúvidas frequentes" : "Frequently asked questions"}
               </h2>
-              <FaqAccordion items={bundle.faq} />
+              <FaqAccordion items={faq} />
             </div>
           </div>
         </section>

@@ -1,7 +1,8 @@
+import { SITE } from "@/lib/seo-origin";
 import type { MetadataRoute } from "next";
 
 export default function robots(): MetadataRoute.Robots {
-  const base = (process.env.APP_URL || "https://followm.click").replace(/\/+$/, "");
+  const base = SITE;
   return {
     rules: [
       {
@@ -20,8 +21,8 @@ export default function robots(): MetadataRoute.Robots {
           "Applebot-Extended",
           "CCBot",
         ],
-        allow: ["/", "/en/", "/pt/", "/llms.txt", "/llms-full.txt"],
-        disallow: ["/admin", "/dashboard", "/painel", "/api/admin", "/api/dashboard", "/api/auth"],
+        allow: ["/", "/en/", "/pt/", "/es/", "/llms.txt", "/llms-full.txt"],
+        disallow: ["/admin", "/dashboard", "/painel", "/api/admin", "/api/dashboard", "/api/auth", "/api/", "/login", "/esqueci-senha"],
       },
     ],
     sitemap: `${base}/sitemap.xml`,

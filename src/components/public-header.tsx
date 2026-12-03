@@ -10,7 +10,7 @@ interface PublicHeaderProps {
   user?: { username: string; role: string } | null;
   locale?: AppLocale;
   currency?: AppCurrency;
-  routePrefix?: "" | "/en" | "/pt";
+  routePrefix?: "" | "/en" | "/pt" | "/es";
   blackFridayActive?: boolean;
 }
 

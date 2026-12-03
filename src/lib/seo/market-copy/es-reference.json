@@ -1,0 +1,44 @@
+{
+  "measure": {
+    "heading": "¿Qué resultado te ayudaría a tomar una decisión?",
+    "paragraphs": [
+      "Piensa en la pregunta que vas a responder cuando termine la campaña. Tal vez quieras saber si vale la pena seguir publicando recetas de un producto o si los visitantes piden información sobre una actividad. Anota una acción que puedas observar, guarda el dato inicial y vuelve a medirlo con el mismo criterio. Un seguidor nuevo modifica el tamaño de la cuenta. Para evaluar interés, consulta además los mensajes, las visitas o los registros que corresponden a tu objetivo.",
+      "Lleva un pequeño diario de las publicaciones y de la inversión en anuncios del mismo periodo. Una colaboración o una noticia pueden mover las cifras aunque tu pedido siga en curso. Si varias cosas cambiaron a la vez, presenta el resultado como una observación y menciona las otras acciones. Para decidir qué contenido repetir, compara piezas del mismo formato y revisa qué hicieron las personas después de verlas."
+    ]
+  },
+  "order": {
+    "heading": "¿Cómo puedes aclarar una diferencia en el pedido?",
+    "paragraphs": [
+      "Entra al historial del panel y abre la operación original. Copia el identificador, comprueba la cantidad y visita el enlace que quedó guardado. Un perfil que se volvió privado, una publicación archivada o un cambio de nombre pueden alterar lo que ve otra persona al abrir ese destino. Toma nota de la hora y del contador visible. Revisa también el estado, porque un pedido en curso todavía puede mostrar unidades pendientes.",
+      "Si necesitas ayuda, explica qué esperabas ver y qué aparece ahora. Incluye el identificador y el enlace público. Evita adjuntar contraseñas, códigos de acceso o datos de tarjeta. Según los términos de FollowMe, cuando se cancela antes de la entrega o se cierra como parcial, el importe correspondiente vuelve al saldo del panel. Ante una caída posterior, consulta la reposición de la ficha original. Dos pedidos simultáneos en el mismo enlace impiden calcular bien el inicio y anulan esa garantía."
+    ]
+  },
+  "price": {
+    "heading": "¿Cómo pasas de la tarifa por mil al total?",
+    "paragraphs": [
+      "Toma la fila del servicio que acepta tu enlace. Multiplica la cantidad que planeas pedir por el precio de mil unidades y divide el resultado entre mil. Si necesitas la mitad de esa cantidad de referencia, el subtotal será la mitad de la tarifa, siempre que el mínimo lo permita. Lee los dos límites antes de repartir un presupuesto entre varias cuentas. Cada destino puede exigir un pedido independiente que cumpla su propio mínimo.",
+      "Haz el mismo cálculo para la segunda oferta. Anota qué acción incluye cada una, qué origen declara y si la reposición tiene condiciones. Un paquete cerrado puede combinar acciones diferentes y una suscripción puede cubrir publicaciones futuras. En esos casos, identifica qué cubre el pago completo antes de comparar importes. Guarda una referencia de la ficha elegida y vuelve a comprobarla cuando envíes el pedido, ya que el catálogo activo puede haber cambiado entre la cotización y la compra."
+    ]
+  },
+  "policy": {
+    "heading": "¿Cuándo conviene usar promoción dentro de la red?",
+    "paragraphs": [
+      "Un patrocinador puede pedir una comunidad conseguida por interés auténtico. Una tienda puede necesitar que el anuncio se muestre solamente en las zonas donde hace entregas. En ambos casos, un aumento en el contador público por sí solo deja sin resolver la pregunta principal. Meta explica que combate los servicios de interacción artificial en Instagram. YouTube prohíbe aumentar de forma artificial las vistas, los likes o las suscripciones. La forma de pago y el uso de un enlace público no cambian esas reglas.",
+      "Si necesitas comprobar el alcance en una zona concreta, estudia una campaña publicitaria con ubicación configurada y conserva el informe correspondiente. Si buscas conversación sobre un tema, prueba una publicación en conjunto con alguien que ya responda preguntas de ese público. Define una acción observable antes de gastar, como una solicitud de información o una visita a la página del producto. Revisa después el resultado en las estadísticas de la propia red."
+    ]
+  },
+  "balance": {
+    "heading": "¿Cómo separas la recarga del gasto en servicios?",
+    "paragraphs": [
+      "Cuando pagas con tarjeta, la operación financia el saldo de la cuenta. Guarda el importe y la moneda de esa recarga. Al confirmar un servicio, registra aparte el identificador, el destino y la parte del saldo que utilizaste. Una sola recarga puede cubrir más de una publicación y también puede dejar fondos disponibles. Si sumas la recarga y todos los pedidos al calcular el gasto, contarás dos veces parte del mismo dinero.",
+      "Para una duda sobre el cargo, consulta el registro del pago. Para una diferencia en el contador, busca el pedido en el historial. Comparte con soporte la referencia de la operación adecuada y evita incluir el número completo de tu tarjeta. Cuando el banco muestre una autorización y el panel todavía no refleje el saldo esperado, comprueba el estado antes de intentar otra recarga. Si hubo entrega parcial, revisa el crédito correspondiente en el panel antes de preparar la siguiente compra."
+    ]
+  },
+  "target": {
+    "heading": "¿Qué debe mostrar el enlace al abrirlo?",
+    "paragraphs": [
+      "Abre el destino en una ventana sin sesión iniciada y comprueba el nombre de usuario, la foto y la descripción. A veces una marca tiene una cuenta de atención y otra de contenido con nombres muy parecidos. Para seguidores elige el perfil o el canal que va a conservar la comunidad. Un enlace a un video, a un Reel o a una publicación del perfil identifica una pieza concreta y se usa para acciones que solicitan ese formato.",
+      "Deja el destino público mientras el pedido está en curso. Si vas a cambiar de cuenta o a renombrar el perfil, resuelve ese cambio antes de comprar. Anota el enlace final junto con la métrica que elegiste. Cuando otra persona del equipo prepare una campaña, podrá distinguir la misma cuenta de una publicación distinta y comprobar si ya existe un pedido pendiente. Superponer pedidos para un mismo enlace afecta al cálculo inicial y anula la garantía de reposición."
+    ]
+  }
+}

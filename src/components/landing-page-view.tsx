@@ -44,7 +44,7 @@ import { FaqAccordion } from "./faq-accordion";
 interface LandingPageViewProps {
   locale: AppLocale;
   currency: AppCurrency;
-  routePrefix?: "" | "/en" | "/pt";
+  routePrefix?: "" | "/en" | "/pt" | "/es";
 }
 
 const NETWORK_ORDER: Array<{
