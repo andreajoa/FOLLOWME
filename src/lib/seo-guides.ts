@@ -59,16 +59,32 @@ export const COUNTRY_HUB_HREFLANG = guideAlternates(
   GEO_KEYWORD_PAGES.find((p) => p.group === "markets")!,
 );
 
+// Pair a research question with the service whose destination or measurement it explains.
+const topicGroups = [
+  ["engagement", "measure-per-post", "instagram-likes", "vs-topfama"],
+  ["caption", "instagram-reels", "instagram-comments", "instagram-stories"],
+  ["earnings", "creator-pay", "qualified", "tiktok-views", "youtube-hours", "yt-hours"],
+  ["instagram-followers", "organic-br", "br-followers", "ig-risk", "vs-folzora", "vs-sigai", "regional", "no-password"],
+  ["youtube-followers", "vs-growvib", "yt-hours"],
+  ["resellers", "api", "budget", "what-panel"],
+  ["markets", "regional", "card", "pix", "vs-suma", "vs-ganar"],
+];
+
 export function relatedPages(page: Guide) {
+  const peers = GEO_KEYWORD_PAGES.filter(p => p.locale === page.locale && p.slug !== page.slug);
+  const topics = topicGroups.filter(groups => groups.includes(page.group)).flat();
   const score = (p: Guide) =>
+    Number(topics.includes(p.group)) * 8 +
     Number(Boolean(page.platform && p.platform === page.platform)) * 4 +
-    Number(Boolean(page.region && p.region === page.region)) * 3 +
-    Number(p.group === page.group) * 2 +
-    Number(!p.region) +
-    Number(p.kind === page.kind);
-  return GEO_KEYWORD_PAGES.filter(
-    (p) => p.locale === page.locale && p.slug !== page.slug,
-  )
-    .sort((a, b) => score(b) - score(a))
-    .slice(0, 6);
+    Number(Boolean(page.metric && p.metric === page.metric)) * 2 +
+    Number(Boolean(page.region && p.region === page.region)) * 3;
+  const ranked = peers.sort((a,b) => score(b) - score(a));
+  const selected = [
+    ranked.find(p => p.kind === "service"),
+    ranked.find(p => p.tool),
+    ranked.find(p => p.kind === "article"),
+    ranked.find(p => p.group === "markets"),
+    ...ranked,
+  ];
+  return Array.from(new Set(selected.filter((p): p is Guide => !!p))).slice(0, 7);
 }

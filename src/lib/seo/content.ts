@@ -19,6 +19,14 @@ export const slugify = (text: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 export type Tool = "engagement" | "earnings" | "caption";
+export interface EditorialSection {
+  heading: string;
+  paragraphs: string[];
+}
+export interface Source {
+  name: string;
+  url: string;
+}
 export interface Guide {
   locale: AppLocale;
   currency: AppCurrency;
@@ -36,7 +44,17 @@ export interface Guide {
   faq: { q: string; a: string }[];
   comparison: string;
   tool?: Tool;
-  source?: { name: string; url: string };
+  source?: Source;
+  sources?: Source[];
+  sections?: EditorialSection[];
+  benchmark?: {
+    name: string;
+    date: string;
+    unit: string;
+    price: string;
+    currency: string;
+    url: string;
+  };
 }
 export type Draft = Omit<Guide, "currency" | "description"> & {
   description?: string;

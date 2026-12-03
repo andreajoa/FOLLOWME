@@ -12,6 +12,20 @@ export function middleware(request: NextRequest) {
     .trim()
     .toLowerCase()
     .split(":")[0];
+  // Only these three networks have historical country-qualified product URLs.
+  const retired = pathname.match(
+    /^\/en\/buy-(?:instagram-(?:followers|likes|views|reels-views|story-views|comments)|tiktok-(?:followers|likes|views)|youtube-(?:subscribers|views|likes|watch-hours))-(usa|uk|canada|australia)\/?$/,
+  );
+  if (retired && ["GET", "HEAD"].includes(request.method)) {
+    const target = request.nextUrl.clone();
+    if (host === "followm.click" || host === "www.followm.click") {
+      target.protocol = "https:";
+      target.host = new URL(SITE).host;
+      target.port = "";
+    }
+    target.pathname = "/en/buy-followers-" + retired[1];
+    return NextResponse.redirect(target, 301);
+  }
   if (
     !/^\/api(?:\/|$)/.test(pathname) &&
     host === "followm.click" &&

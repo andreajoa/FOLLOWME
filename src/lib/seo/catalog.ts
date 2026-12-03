@@ -40,6 +40,18 @@ export function matchesMetric(
   return Boolean(names[scope.metric]?.test(name));
 }
 
+export function localizedAverageTime(value: string, locale: AppLocale) {
+  const terms: Record<string, [string, string, string]> = {
+    minuto: ["minute", "minuto", "minuto"], minutos: ["minutes", "minutos", "minutos"],
+    hora: ["hour", "hora", "hora"], horas: ["hours", "horas", "horas"],
+    dia: ["day", "dia", "día"], dias: ["days", "dias", "días"],
+    automático: ["automatic", "automático", "automático"],
+  };
+  return value.replace(/\b(minutos?|horas?|dias?|automático)\b/gi, (unit) =>
+    terms[unit.toLowerCase()][locale === "en" ? 0 : locale === "pt" ? 1 : 2],
+  );
+}
+
 export async function loadOffers(
   scope: Scope,
   locale: AppLocale,
@@ -70,6 +82,7 @@ export async function loadOffers(
           max: true,
           type: true,
           averageTime: true,
+          dripfeed: true,
           refill: true,
           refillDays: true,
           category: { select: { network: true, slug: true } },
@@ -90,7 +103,8 @@ export async function loadOffers(
       min: s.min,
       max: s.max,
       refillDays: s.refill ? s.refillDays : null,
-      time: s.averageTime,
+      dripfeed: s.dripfeed,
+      time: localizedAverageTime(s.averageTime, locale),
     }));
   } catch {
     return [];

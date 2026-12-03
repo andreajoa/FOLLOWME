@@ -1,0 +1,62 @@
+{
+  "title": "Panel SMM México: comprar seguidores Instagram México",
+  "intro": "Con FollowMe puedes comparar seguidores de Instagram desde México y pagar la recarga internacional en dólares con tarjeta mediante Stripe. {rate} Anota el equivalente en pesos mexicanos antes de aprobar el gasto. Si necesitas una audiencia en México, comprueba el origen que declara la ficha.",
+  "sections": [
+    {
+      "heading": "Una cotización en pesos necesita dos datos",
+      "paragraphs": [
+        "Escribe la moneda junto al importe, incluso cuando compartas la propuesta con alguien en México. Tanto los dólares como los pesos pueden aparecer con el mismo signo. Guarda el subtotal original en USD y el tipo de cambio que usó tu banco para estimar el cargo en MXN. Si todavía no se ha registrado el pago, identifica la cifra como estimación. Cuando llegue el movimiento definitivo, podrás explicar si la diferencia corresponde al cambio, a una comisión aplicable o a otra cantidad de servicios."
+      ]
+    },
+    {
+      "heading": "¿Para quién es la cuenta de una tienda mexicana?",
+      "paragraphs": [
+        "Piensa en una tienda que entrega en Guadalajara y también publica un catálogo para envíos nacionales. Una persona que ve la cuenta desde otra ciudad puede interesarse por un producto y descubrir que ese artículo solo se recoge en tienda. Explica la cobertura en el perfil y marca qué publicaciones aceptan pedidos a distancia. Si el objetivo exige residentes de una zona, busca segmentación geográfica explícita y conserva el informe. El encabezado México de esta guía identifica al comprador y no certifica la residencia de los seguidores."
+      ]
+    },
+    {
+      "heading": "Cómo usar el dato de Instagram en México",
+      "paragraphs": [
+        "Según Digital 2026 México, las herramientas publicitarias de Meta estimaban en 53,6 millones el alcance potencial de Instagram en el país a finales de 2025. Usa ese dato como referencia de la escala del canal. Para elegir entre dos publicaciones de tu tienda, consulta además cuántas visitas recibió cada una, cuántas personas abrieron el catálogo y cuántas preguntaron por un envío. El dato nacional no atribuye ventas ni permite conocer la ubicación de quienes siguieron una cuenta en particular."
+      ]
+    },
+    {
+      "heading": "Qué conservar al abrir una segunda sucursal",
+      "paragraphs": [
+        "Una marca puede tener un perfil principal y otro para la nueva sucursal. Revisa cuál responderá las consultas y cuál aparecerá en la publicidad impresa. Si cada local maneja su cuenta, aprueba por escrito qué perfil será el destino antes de cargar saldo. En la hoja de seguimiento separa el nombre de la sucursal, el enlace público y la fecha de apertura. Así puedes reconocer una consulta comercial de la tienda nueva aunque provenga de alguien que ya seguía a la marca."
+      ]
+    }
+  ],
+  "steps": [
+    "Identifica la cuenta de la sucursal o el perfil nacional que debe recibir los seguidores.",
+    "Lee la procedencia declarada en la ficha de Instagram.",
+    "Calcula el subtotal en USD y revisa el estimado en MXN con tu emisor.",
+    "Recarga con tarjeta mediante Stripe, envía el perfil público y conserva el identificador."
+  ],
+  "faq": [
+    {
+      "q": "¿La tarifa que veo está en pesos mexicanos?",
+      "a": "La página internacional muestra dólares estadounidenses. Consulta la conversión a MXN con tu emisor."
+    },
+    {
+      "q": "¿Puedo pagar esta recarga con Pix desde México?",
+      "a": "El flujo internacional admite tarjeta mediante Stripe. Pix corresponde al flujo brasileño en reales."
+    },
+    {
+      "q": "¿El nombre de México garantiza seguidores mexicanos?",
+      "a": "La ubicación solo queda especificada cuando la ficha del servicio la declara."
+    },
+    {
+      "q": "¿Qué cuenta uso si tengo dos sucursales en México?",
+      "a": "Elige la que conservará la audiencia y atenderá sus consultas."
+    },
+    {
+      "q": "¿Qué indicador sirve para evaluar pedidos locales?",
+      "a": "Registra las consultas por zona de entrega y las ventas atribuibles al enlace de esa campaña."
+    }
+  ],
+  "referenceTopics": [
+    "price",
+    "policy"
+  ]
+}

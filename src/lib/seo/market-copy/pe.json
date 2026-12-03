@@ -1,0 +1,62 @@
+{
+  "title": "Panel SMM Perú: comprar seguidores Instagram Perú",
+  "intro": "En Perú puedes comparar en FollowMe seguidores de Instagram con tarifas en dólares y financiar el saldo con tarjeta mediante Stripe. {rate} Calcula el equivalente en soles para la cantidad elegida. Si el proyecto depende de viajeros o compradores peruanos, valida la ubicación que declara el servicio.",
+  "sections": [
+    {
+      "heading": "Cómo presupuestar en soles una cuenta de turismo",
+      "paragraphs": [
+        "Un operador puede preparar una ruta en Cusco con un importe total disponible en soles. Separa el costo de producir las fotografías y el de distribuir la promoción. En la parte del panel, anota la cantidad, su subtotal en USD y el cambio estimado por la entidad que emitió la tarjeta. Cuando aparezca el cargo definitivo, registra el equivalente en PEN al lado del cálculo inicial. Una propuesta local que incluye sesiones de fotos y gestión de reservas cubre actividades adicionales que conviene valorar por separado."
+      ]
+    },
+    {
+      "heading": "Distinguir al viajero de quien vive cerca",
+      "paragraphs": [
+        "Una visita a una excursión puede interesar tanto a residentes como a viajeros que todavía están en otro país. Elige primero a quién quieres ayudar. Para residentes, las fechas de salida y el lugar de encuentro pueden ser decisivos. Para viajeros, una guía sobre cómo llegar o una respuesta en otro idioma puede resolver la consulta. Un pedido global de seguidores deja abierta esa distinción. Si necesitas demostrar qué público vio una oferta, prepara una campaña segmentada o una colaboración con un canal turístico pertinente."
+      ]
+    },
+    {
+      "heading": "Qué sabemos de Instagram en Perú",
+      "paragraphs": [
+        "Digital 2026 Perú recoge que las herramientas publicitarias de Meta situaban en 11,3 millones el alcance potencial de Instagram a finales de 2025. Esa medida representa una posibilidad de distribución de anuncios en el país. No permite deducir cuántos seguidores de una agencia tienen planes de visitar Cusco durante la temporada elegida. Para responder esa pregunta, revisa las fechas que consultan los interesados y las reservas que llegan desde el enlace del perfil. Cita el periodo si compartes el dato nacional."
+      ]
+    },
+    {
+      "heading": "Qué publicar antes de evaluar la campaña",
+      "paragraphs": [
+        "Abre la página de la excursión en un teléfono y comprueba que el visitante encuentra el punto de salida, el idioma y el botón de consulta. En el perfil, fija una publicación que responda las dudas frecuentes de quienes organizan el viaje. Si cambiaste de operador o la ruta dejó de estar disponible, actualiza esos datos antes de invertir. Un porcentaje alto de visitas con pocas reservas puede justificar una revisión de esa información incluso si el total de seguidores está creciendo."
+      ]
+    }
+  ],
+  "steps": [
+    "Selecciona la cuenta de Instagram que seguirá respondiendo consultas sobre la ruta.",
+    "Revisa la cantidad mínima, el alcance declarado y el subtotal en USD.",
+    "Consulta la conversión a PEN y confirma la recarga con tarjeta.",
+    "Guarda el identificador del pedido y mide las consultas por fecha de viaje."
+  ],
+  "faq": [
+    {
+      "q": "¿La tarifa peruana aparece en soles?",
+      "a": "La página internacional usa dólares estadounidenses. Convierte el subtotal a soles con las condiciones de tu tarjeta."
+    },
+    {
+      "q": "¿Puedo orientar un pedido solo a viajeros que visitarán Perú?",
+      "a": "El destino de viaje futuro no se deduce del país ni de un paquete global."
+    },
+    {
+      "q": "¿Uso el enlace de una excursión como destino del pedido?",
+      "a": "Para seguidores, usa la cuenta pública. El enlace a la excursión sirve para registrar consultas."
+    },
+    {
+      "q": "¿La recarga mediante Stripe crea una reserva de servicio?",
+      "a": "Añade saldo. Después debes elegir el servicio, la cantidad y el destino."
+    },
+    {
+      "q": "¿Cómo puedo evaluar el interés de visitantes extranjeros?",
+      "a": "Distingue idioma, fechas consultadas y origen de las reservas en tus propios datos cuando estén disponibles."
+    }
+  ],
+  "referenceTopics": [
+    "target",
+    "measure"
+  ]
+}

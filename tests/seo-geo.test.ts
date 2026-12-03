@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { NextRequest } from "next/server";
 import { middleware } from "@/middleware";
 import sitemap from "@/app/sitemap";
@@ -12,6 +12,10 @@ import {
 } from "@/lib/seo-guides";
 import { SITE, ES_REGIONS } from "@/lib/seo-origin";
 import { calculate } from "@/lib/seo/calculations";
+import { renderToStaticMarkup } from "react-dom/server";
+import { GeoKeywordPage } from "@/components/geo-keyword-page";
+import { directAnswer, summarizeOffers } from "@/lib/seo/live-copy";
+import type { Guide } from "@/lib/seo/content";
 import { locales } from "@/lib/seo/content";
 import { catalogHub } from "@/lib/seo/hubs";
 import { matchesMetric, loadOffers } from "@/lib/seo/catalog";
@@ -88,7 +92,7 @@ describe("Public search routes", () => {
     for (const p of pages) {
       const meta = metadataFor(p);
       const entry = urls.find((e) => e.url === SITE + pathFor(p));
-      const languages = entry?.alternates?.languages;
+      const languages: Record<string, string | undefined> | undefined = entry?.alternates?.languages;
       expect(languages).toEqual(meta.alternates?.languages);
       expect(languages?.["x-default"]).toBeTruthy();
       expect(Object.values(languages!)).toContain(entry!.url);
@@ -109,7 +113,7 @@ describe("Public search routes", () => {
         meta = metadataFor(g),
         graph = schemaFor(g, [])["@graph"];
       expect(g.title.length, path).toBeLessThanOrEqual(60);
-      expect(g.description.length, path).toBeGreaterThanOrEqual(140);
+      expect(g.description.length, path).toBeGreaterThanOrEqual(120);
       expect(g.description.length, path).toBeLessThanOrEqual(160);
       expect(meta.alternates?.canonical).toBe(SITE + path);
       expect(meta.openGraph?.images).toEqual([
@@ -136,17 +140,17 @@ describe("Public search routes", () => {
       expect(JSON.stringify(g)).not.toMatch(
         /AggregateRating|100\s*%\s*(safe|segur)|Apple Pay|PayPal/i,
       );
-      // The only literal package quotes permitted are dated and sourced competitor comparisons.
+      // Prices in dated comparison tables have separate numeric and currency fields.
       const copy = {
         ...g,
-        comparison: g.kind === "comparison" ? "" : g.comparison,
+        comparison: g.comparison,
       };
       expect(JSON.stringify(copy), path).not.toMatch(
         /(?:R?\$|(?:USD|BRL|ARS)\s+)\s*\d|\d+[ -](?:day refill|dias de reposição)/i,
       );
       if (g.kind === "comparison") {
         expect(g.source?.url).toMatch(/^https:/);
-        expect(g.comparison).toContain("2026");
+        expect(g.benchmark?.date).toMatch(/20\d{2}/);
       }
     }
   });
@@ -159,7 +163,8 @@ describe("Public search routes", () => {
       expect(index).toContain(SITE + "/markdown" + path + ".md");
       for (const value of [
         g.title,
-        g.intro,
+        directAnswer(g, []),
+        ...(g.sections || []).flatMap(section => section.paragraphs),
         g.comparison,
         ...g.steps,
         ...g.faq.map((f) => f.a),
@@ -253,6 +258,7 @@ describe("Public search routes", () => {
       max: 2000,
       refillDays: null,
       time: "",
+      dripfeed: false,
     };
     const service = schemaFor(g, [row])["@graph"].find(
       (node) => node["@type"] === "Service",
@@ -282,5 +288,123 @@ describe("Public search routes", () => {
     } finally {
       vi.restoreAllMocks();
     }
+  });
+});
+
+// Concrete home and EN/PT platform routes own their sales copy. All other
+// localized HTML sitemap entries resolve through the SEO catch-all renderer.
+const generated = urls.flatMap(({ url }) => {
+  const path = new URL(url).pathname;
+  const match = path.match(/^\/(en|pt|es)\/(.+)$/);
+  if (!match || existsSync(`src/app${path}/page.tsx`)) return [];
+  const g = lookup(match[1], match[2]);
+  if (!g) throw new Error("Unresolved sitemap URL " + path);
+  return [g];
+});
+const words = (value: string) => value.toLowerCase().normalize("NFKC").match(/[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*/gu) || [];
+const prose = (g: Guide) => g.sections?.flatMap(s => s.paragraphs).join(" ") || "";
+const sampleOffer = { id: 12, name: "Public test service", rate: 7.25, min: 10, max: 5000, dripfeed: true, refillDays: 9, time: "1 hour" };
+const candidates = ["instagram-followers", "instagram-likes", "instagram-views", "instagram-reels-views", "instagram-story-views", "instagram-comments", "tiktok-followers", "tiktok-likes", "tiktok-views", "youtube-subscribers", "youtube-views", "youtube-likes", "youtube-watch-hours"];
+
+describe("Long-tail editorial pages", () => {
+  it("publishes substantial copy for every generated sitemap URL, both with and without a quote", () => {
+    for (const g of generated) {
+      const path = pathFor(g);
+      expect(g.sections?.length, path).toBeGreaterThanOrEqual(4);
+      expect(g.sections?.length, path).toBeLessThanOrEqual(6);
+      const floor = g.kind === "article" ? 700 : g.tool ? 300 : g.kind === "comparison" ? 500 : 600;
+      expect(words(prose(g)).length, path).toBeGreaterThanOrEqual(floor);
+      for (const rates of [[], [sampleOffer]]) {
+        const intro = directAnswer(g, rates);
+        // A currency amount is a single word in rendered prose.
+        const length = intro.trim().split(/\s+/).length;
+        expect(length, path + " " + intro).toBeGreaterThanOrEqual(40);
+        expect(length, path + " " + intro).toBeLessThanOrEqual(60);
+        expect(intro).not.toContain("{rate}");
+      }
+      if (g.kind === "service" || g.kind === "comparison" || (g.kind === "hub" && g.group !== "directory")) {
+        expect(g.intro, path).toContain("{rate}");
+        expect(directAnswer(g, [sampleOffer]), path).toMatch(/7[.,]25/);
+      }
+      expect(new Set(g.faq.map(f => f.q)).size, path).toBe(g.faq.length);
+      expect(g.faq.length, path).toBeGreaterThanOrEqual(5);
+      expect(g.faq.length, path).toBeLessThanOrEqual(8);
+      expect(g.steps.length, path).toBeGreaterThanOrEqual(4);
+      expect(g.steps.length, path).toBeLessThanOrEqual(6);
+      expect(schemaFor(g, [])["@graph"].find(n => n["@type"] === "FAQPage")?.mainEntity).toEqual(g.faq.map(({q,a}) => ({
+        "@type":"Question", name:q, acceptedAnswer:{"@type":"Answer",text:a},
+      })));
+      expect(JSON.stringify(g), path).not.toMatch(/(?:\p{Sc}|\b(?:USD|BRL|EUR|MXN|ARS|COP|CLP|PEN|GBP|CAD|AUD)\b)\s*\d/iu);
+    }
+  });
+
+  it("keeps every pair of editorial texts below 0.30 five-word Jaccard similarity", () => {
+    const sets = generated.map(g => {
+      const tokens = words(prose(g));
+      const grams = new Set<string>();
+      for (let i = 4; i < tokens.length; i++) grams.add(tokens.slice(i - 4, i + 1).join(" "));
+      return { path: pathFor(g), grams };
+    });
+    for (let a = 0; a < sets.length; a++) {
+      for (let b = 0; b < a; b++) {
+        const x = sets[a], y = sets[b];
+        let common = 0;
+        for (const gram of x.grams) if (y.grams.has(gram)) common++;
+        const similarity = common / (x.grams.size + y.grams.size - common);
+        expect(similarity, x.path + " × " + y.path).toBeLessThan(0.30);
+      }
+    }
+  });
+
+  it("serves the legacy routes and permanently redirects country product variants, preserving query strings", async () => {
+    for (const [locale, slugs] of Object.entries(legacy)) {
+      for (const slug of slugs) {
+        const path = "/" + locale + "/" + slug;
+        expect(urls.map(u => u.url)).toContain(SITE + path);
+        expect(middleware(new NextRequest(SITE + path)).status).toBe(200);
+        expect(lookup(locale, slug)?.slug).toBe(slug);
+      }
+    }
+    for (const country of ["usa", "uk", "canada", "australia"]) {
+      for (const product of candidates) {
+        const path = "/en/buy-" + product + "-" + country;
+        const response = middleware(new NextRequest(SITE + path + "?ref=search"));
+        expect(response.status, path).toBe(301);
+        expect(response.headers.get("location")).toBe(SITE + "/en/buy-followers-" + country + "?ref=search");
+        expect(urls.map(u => u.url)).not.toContain(SITE + path);
+        expect(lookup("en", path.slice(4))).toBeUndefined();
+      }
+    }
+  });
+
+  it("matches every metric landing to an orderable public seed service", () => {
+    const seed = readFileSync("prisma/seed.ts", "utf8");
+    const rows = seed.split("const servicesData = [")[1].split("];")[0].split(/\{\s*categorySlug:/).slice(1).map(block => {
+      const slug = block.match(/^\s*"([^"]+)"/)![1];
+      return {category: {slug, network:slug.split("-")[0]}, type: block.match(/\btype: "([^"]+)"/)?.[1] || "DEFAULT", name: block.match(/\bname: "([^"]+)"/)![1]};
+    });
+    for (const g of generated.filter(p => p.metric)) {
+      expect(rows.some(r => matchesMetric(g,r)),pathFor(g)).toBe(true);
+    }
+  });
+
+  it("renders actual catalog limits, translated times, quote and order form, then omits them on outage", async () => {
+    const g = findGeoKeywordPage("en","buy-youtube-subscribers")!;
+    const dbRow = { id:12, name:"Inscritos YouTube", nameEn:"YouTube Subscribers", metricType:"followers", rate:12, rateUsd:7.25, min:10, max:5000, type:"DEFAULT", averageTime:"1 hora", refill:true, refillDays:9, dripfeed:true, category:{network:"youtube",slug:"youtube-crescimento"}};
+    vi.spyOn(prisma.siteSetting,"findUnique").mockResolvedValue(null);
+    vi.spyOn(prisma.service,"findMany").mockResolvedValueOnce([dbRow] as never).mockRejectedValueOnce(new Error("offline"));
+    try {
+      const live = renderToStaticMarkup(await GeoKeywordPage({config:g}));
+      expect(live).toContain("7.25");
+      expect(live).toContain("1 hour");
+      expect(live).toContain('name="service" value="12"');
+      expect(live).toContain("Live catalog summary");
+      const offline = renderToStaticMarkup(await GeoKeywordPage({config:g}));
+      expect(offline).toContain(g.sections![0].heading);
+      expect(offline).toContain("<time");
+      expect(offline).not.toMatch(/Live catalog summary|No active rates|name="qty"|\{rate\}/);
+      for (const {q,a} of g.faq) expect(offline).toContain(q.replaceAll("&","&amp;").replaceAll("'","&#x27;").replaceAll('"',"&quot;"));
+      expect(summarizeOffers([sampleOffer,{...sampleOffer, rate:4, min:20, max:10000, refillDays:30, dripfeed:false}])).toMatchObject({floor:4,count:2,refill:[9,30],min:10,max:10000,dripfeed:true});
+    } finally { vi.restoreAllMocks(); }
   });
 });

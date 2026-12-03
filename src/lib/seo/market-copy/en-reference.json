@@ -1,0 +1,44 @@
+{
+  "measure": {
+    "heading": "What would count as a useful result?",
+    "paragraphs": [
+      "Start with the decision you intend to make after the campaign. A shop may want to know whether to keep promoting a product. A musician may care about people who listen to another track. Write down one observable action that would support that decision. Save a baseline before you pay and use the same reporting window afterwards. A follower count can be recorded alongside that action, but the two answer different questions. Someone can follow a profile without visiting the shop or listening to the song.",
+      "Keep a short note of anything else that changed during that window. A new release, a collaboration or an advertising campaign can all affect the same numbers. If several things happened together, report the change as an observation. To decide what to repeat, compare similar posts or releases, look at where visitors actually came from and check whether their next action took them closer to your goal."
+    ]
+  },
+  "order": {
+    "heading": "How do you investigate a count that looks wrong?",
+    "paragraphs": [
+      "Start with the order in the panel. Copy its identifier into your notes, open the destination saved with it and check that it still leads to the intended public account. A renamed account, a deleted post or a switch to private can change what someone sees from the same link. Record the visible count and the time you observed it. Check the status before interpreting a difference. A request still in progress and one marked partial call for different action.",
+      "Use the original order when contacting support. Include the service name and the specific discrepancy you see, with account credentials and card details removed from any attachment. Under the published terms, cancellation before delivery or a partial finish returns the applicable value to panel balance. If a count drops after completion, check the refill terms of that service. Overlapping orders for the same link interfere with the initial count and invalidate refill coverage."
+    ]
+  },
+  "price": {
+    "heading": "How much does your intended quantity actually cost?",
+    "paragraphs": [
+      "Read the rate as a unit of measurement. For a standard service priced per thousand, multiply the displayed rate by the number of units you want, then divide by one thousand. If your quantity is half a thousand, its subtotal is half the displayed rate, provided the service accepts that quantity. Check both limits in the same row. A lower unit rate can require a larger minimum purchase and leave you paying more for the only quantity you can actually submit.",
+      "When comparing two offers, put the same network, action, quantity and audience definition at the top of your notes. Keep one line per service and record the expected subtotal and the conditions for a refill. A fixed bundle or a recurring subscription needs its own calculation. Read what each payment buys before translating it into a per-thousand figure. Reopen the live row before placing the order in case the available terms have changed."
+    ]
+  },
+  "policy": {
+    "heading": "When is platform advertising a better fit?",
+    "paragraphs": [
+      "Consider what you need to show someone else. An advertiser may want proof that a message reached people in a particular city. A sponsor may require an audience built through genuine subscriptions. A third party changing a public count cannot provide either form of evidence. Meta describes its action against services that sell inauthentic engagement on Instagram. YouTube also prohibits artificially increasing views, likes, subscribers and other metrics. Paying through a card processor or using only a public link does not change the platform's rules.",
+      "When authentic local demand matters, you can run an ad with an explicit location and inspect the campaign report, or work with a creator whose audience already follows the subject. Set an objective you can measure, such as a booking or a click to a specific page. If a client or a program requires organic growth, keep the figures for that work separate and use the platform's own eligibility and analytics screens."
+    ]
+  },
+  "balance": {
+    "heading": "Which amount belongs in your expense record?",
+    "paragraphs": [
+      "Treat account funding and service spending as two entries. Save the confirmation of the top-up with its currency and amount. After a service order is accepted, attach the order identifier and the part of the balance it consumed to your campaign record. A single deposit may fund several destinations or leave credit available for later. Counting both the deposit and every order as campaign costs would charge the same spend twice.",
+      "If a card authorization appears while the panel still shows an earlier balance, check the payment record before trying again. An order issue and a payment issue have different references. For a billing question, identify the deposit. For a delivery question, use the order number and public destination. Leave card numbers and social account passwords out of your message. If the order closes as partial, look for the applicable credit in your panel balance before requesting another service or closing the campaign budget."
+    ]
+  },
+  "target": {
+    "heading": "What exactly does the public link identify?",
+    "paragraphs": [
+      "Open the destination in a fresh browser window where you are signed out. Confirm the username, avatar and account description. A creator can use the same display name on a personal account and a business account, and a search result may point to either. For a follower order, select the profile or channel named in the brief. A Reel, a video watch page and a single post identify content instead. They belong to actions such as views or reactions when the corresponding service explicitly accepts that format.",
+      "Keep the destination public throughout fulfillment and avoid changing its name in the middle of an order. If you are planning a rebrand or a move to another channel, settle the destination first. Record the order under the account you actually selected. Opening another order against the same link while the first is still active prevents a reliable starting count and voids the refill guarantee under FollowMe's terms."
+    ]
+  }
+}

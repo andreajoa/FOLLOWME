@@ -1,3 +1,4 @@
+import { directAnswer } from "./live-copy";
 import { SITE } from "../seo-origin";
 import { relatedPages, pagePath } from "../seo-guides";
 import { pathFor } from "./presentation";
@@ -8,7 +9,11 @@ export function markdown(g: Guide, offers: CatalogOffer[] = []) {
   const lines = [
     "# " + g.title,
     "",
-    g.intro,
+    directAnswer(g, offers),
+    "",
+    ...(g.sections || []).flatMap((s) => ["## " + s.heading, "", ...s.paragraphs.flatMap(p => [p, ""])]),
+    ...(g.sources || []).map((s) => `[${s.name}](${s.url})`),
+    ...(g.benchmark ? [`${g.benchmark.date} · [${g.benchmark.name}](${g.benchmark.url}) · ${g.benchmark.price} ${g.benchmark.currency} / ${g.benchmark.unit}`] : []),
     "",
     ...g.steps.map((s, i) => `${i + 1}. ${s}`),
     "",

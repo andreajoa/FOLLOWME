@@ -1,0 +1,62 @@
+{
+  "title": "Panel SMM latino para seguidores, likes y vistas",
+  "intro": "FollowMe reúne en su panel SMM latino opciones de seguidores, likes y vistas para distintos destinos públicos. {rate} Las páginas internacionales muestran dólares estadounidenses y la recarga se hace con tarjeta mediante Stripe. Elige el país donde preparas la cotización y comprueba el origen que declara cada servicio.",
+  "sections": [
+    {
+      "heading": "Una campaña regional puede tener varios compradores",
+      "paragraphs": [
+        "Una editorial que lanza un título en México, Argentina y Colombia puede coordinar un solo calendario y mantener cuentas separadas para pedidos y entregas. Decide quién administrará cada perfil y qué cuenta seguirá respondiendo cuando termine el lanzamiento. Un seguidor se vincula al destino que indicaste. Si la publicación principal enlaza una cuenta diferente para cada país, conserva un listado de esos destinos y sus responsables. Esto evita gastar una partida de una filial en el perfil de otra."
+      ]
+    },
+    {
+      "heading": "Convertir sin confundir las monedas locales",
+      "paragraphs": [
+        "USD sirve como referencia común para las cotizaciones del catálogo internacional. Al solicitar aprobación, añade una columna para el equivalente local. Distingue MXN, ARS, COP, CLP y PEN aunque en el equipo se hable de pesos o soles de manera informal. Guarda la referencia de cambio aplicada por la tarjeta de quien realiza el pago. El flujo de Pix corresponde a Brasil en reales. Evita presentar como pagos locales disponibles métodos que no aparecen en tu checkout internacional."
+      ]
+    },
+    {
+      "heading": "Qué significa audiencia latinoamericana en la práctica",
+      "paragraphs": [
+        "Una publicación en español puede interesar a personas que viven dentro o fuera de América Latina. Una ficha global deja esa distribución abierta. Si necesitas una ubicación determinada, busca la mención expresa en la modalidad y conserva esa descripción con el pedido. Para una gira por varios países, separa el alcance previsto de las ciudades con fechas confirmadas. Las colaboraciones con medios locales y la publicidad segmentada permiten observar distribución por territorio según los informes que ofrezca cada plataforma."
+      ]
+    },
+    {
+      "heading": "Elegir un punto de comparación entre países",
+      "paragraphs": [
+        "Un equipo que compara lanzamientos puede usar como referencia el mismo número de días desde la publicación, en lugar de cerrar todos los informes el mismo día del calendario. Marca qué contenidos cambiaron de precio, enlace de compra o fecha de salida según el mercado. Cuenta por separado las visitas al perfil, las reproducciones y los pedidos reales. Si una edición obtuvo más seguidores y otra recibió más consultas sobre entregas, ambas observaciones pueden ser ciertas. Cada una responde a una decisión comercial diferente."
+      ]
+    }
+  ],
+  "steps": [
+    "Elige el mercado que aprobará el gasto y su moneda de referencia.",
+    "Identifica la cuenta nacional o regional que conservará la audiencia.",
+    "Consulta la ficha, la unidad y el importe en dólares antes de recargar.",
+    "Realiza el pedido para el enlace correcto y registra el resultado por mercado."
+  ],
+  "faq": [
+    {
+      "q": "¿El panel SMM latino factura en todas las monedas de la región?",
+      "a": "Las páginas internacionales muestran USD. Calcula el equivalente local con tu entidad."
+    },
+    {
+      "q": "¿Todos los seguidores globales hablan español?",
+      "a": "El idioma de la página no determina la lengua de los seguidores."
+    },
+    {
+      "q": "¿Qué destino conviene a una editorial con varias filiales?",
+      "a": "Usa la cuenta que atenderá las consultas de ese lanzamiento en cada mercado."
+    },
+    {
+      "q": "¿Hay una recarga con Pix en el flujo internacional?",
+      "a": "Pix corresponde a Brasil en reales. Para el flujo internacional revisa la opción de tarjeta con Stripe."
+    },
+    {
+      "q": "¿Cómo comparo las ediciones locales de un lanzamiento?",
+      "a": "Alinea el periodo desde la publicación y separa alcance, seguidores, visitas y pedidos reales."
+    }
+  ],
+  "referenceTopics": [
+    "price",
+    "target"
+  ]
+}

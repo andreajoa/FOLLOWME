@@ -1,0 +1,62 @@
+{
+  "title": "Panel SMM Argentina: comprar seguidores Instagram Argentina",
+  "intro": "FollowMe muestra a quienes compran desde Argentina las opciones de seguidores de Instagram en dólares. {rate} Revisa el cargo con tu tarjeta mediante Stripe y conserva la estimación en pesos argentinos por separado. El origen de los seguidores depende de la descripción del servicio que selecciones.",
+  "sections": [
+    {
+      "heading": "Cómo mantener vigente un presupuesto en pesos",
+      "paragraphs": [
+        "Una propuesta para un lanzamiento musical puede aprobarse en pesos aunque el catálogo se consulte en dólares. Deja escrito el subtotal en USD, la cantidad de seguidores y el momento en que calculaste su equivalente. Pregunta al emisor cómo procesa ese consumo con tu tarjeta. Si el pago se hace en otra fecha, actualiza el cálculo antes de autorizarlo. Evita trasladar al presupuesto de hoy un tipo de cambio de una compra anterior, incluso si se trataba del mismo servicio y de la misma cantidad."
+      ]
+    },
+    {
+      "heading": "Perfil de un sello o perfil de una banda",
+      "paragraphs": [
+        "Un sello en Buenos Aires puede presentar varias bandas bajo una misma marca. Si el nuevo lanzamiento es de una sola, revisa quién va a seguir publicando sobre la gira. Un seguidor en el sello permanece asociado a ese perfil, aunque el artista cambie de representante más adelante. Comprueba el nombre en el afiche, el enlace de escucha y la cuenta que atenderá los mensajes. Si cada banda conserva su propia comunidad, prepara destinos independientes y comprueba los mínimos de cada servicio."
+      ]
+    },
+    {
+      "heading": "Qué aporta el informe nacional de Instagram",
+      "paragraphs": [
+        "Digital 2026 Argentina recoge una estimación de alcance publicitario potencial de 31,1 millones en Instagram a finales de 2025, a partir de herramientas de Meta. Para un sello que prepara un plan de medios, esa estimación describe el tamaño nacional del canal. Un concierto en Rosario tiene otras condiciones, como la distancia hasta el recinto y el interés por ese género. Para estimar la respuesta local revisa las visitas al enlace de entradas, las escuchas y las consultas de esa ciudad."
+      ]
+    },
+    {
+      "heading": "Cómo justificar el gasto al cerrar la gira",
+      "paragraphs": [
+        "Guarda una copia de la propuesta original junto con la cuenta elegida y la cantidad aprobada. Al cierre anota el cargo final de la tarjeta, la parte del saldo utilizada y el estado del pedido. Si la banda publicó un adelanto durante la misma semana, márcalo en la cronología. Para decidir qué repetir, separa el crecimiento observado de las entradas vendidas y de los contactos de prensa. Con esos datos puedes explicar lo ocurrido sin atribuir al panel toda la atención que recibió el lanzamiento."
+      ]
+    }
+  ],
+  "steps": [
+    "Confirma si la campaña pertenece al sello o a la banda.",
+    "Anota la tarifa en dólares y revisa la conversión aplicable a tu tarjeta.",
+    "Selecciona la ficha que acepte el perfil de Instagram y revisa su origen.",
+    "Envía el destino público y adjunta el identificador a la propuesta aprobada."
+  ],
+  "faq": [
+    {
+      "q": "¿Puedo congelar el equivalente en pesos al leer esta página?",
+      "a": "La página muestra el catálogo en USD. Comprueba las condiciones de conversión con tu entidad al pagar."
+    },
+    {
+      "q": "¿Cada banda necesita un destino distinto?",
+      "a": "Sí, si cada una conserva su propia cuenta. Revisa por separado la cantidad mínima para cada perfil."
+    },
+    {
+      "q": "¿La recarga internacional argentina admite tarjeta?",
+      "a": "El flujo internacional usa tarjeta mediante Stripe."
+    },
+    {
+      "q": "¿Dónde veo si los seguidores proceden de Argentina?",
+      "a": "Busca esa ubicación en la ficha del servicio. Una cuenta que factura en Argentina no define el origen."
+    },
+    {
+      "q": "¿Cómo comparo el gasto con las entradas vendidas?",
+      "a": "Registra ambos por separado y atribuye ventas al canal solo cuando tengas una referencia de compra."
+    }
+  ],
+  "referenceTopics": [
+    "balance",
+    "target"
+  ]
+}

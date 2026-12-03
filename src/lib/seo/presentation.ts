@@ -6,6 +6,7 @@ import {
 } from "../seo-origin";
 import { guideAlternates, pagePath } from "../seo-guides";
 import { local, type Guide } from "./content";
+import { directAnswer } from "./live-copy";
 import type { CatalogOffer } from "./catalog";
 
 export const pathFor = (g: Guide) => (g.slug ? pagePath(g) : `/${g.locale}`);
@@ -114,7 +115,7 @@ export function schemaFor(g: Guide, offers: CatalogOffer[]) {
     graph.push({
       "@type": "Article",
       headline: g.title,
-      description: g.intro,
+      description: directAnswer(g, offers),
       inLanguage: g.locale,
       author: org,
       mainEntityOfPage: url,

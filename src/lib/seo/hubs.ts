@@ -7,6 +7,9 @@ import {
   type Translation,
 } from "./content";
 
+import { directories } from "./hub-copy/directories";
+import { spanishPlatforms } from "./hub-copy/platforms";
+
 export function catalogHub(
   locale: AppLocale,
   platform?: Platform,
@@ -75,5 +78,6 @@ export function catalogHub(
         ]),
       },
     ],
+    ...(directory ? directories[locale] : locale === "es" && platform ? spanishPlatforms[platform] : {}),
   });
 }

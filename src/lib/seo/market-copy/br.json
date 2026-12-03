@@ -1,0 +1,62 @@
+{
+  "title": "Painel SMM Brasil para seguidores, curtidas e views",
+  "intro": "O FollowMe é um painel SMM no Brasil para comparar seguidores, curtidas e visualizações em reais. {rate} Escolha a rede e a ação, veja qual endereço o serviço aceita e confira as condições de reposição. A recarga brasileira pode ser feita por Pix ou cartão, conforme o checkout.",
+  "sections": [
+    {
+      "heading": "Qual serviço combina com o que você vai publicar?",
+      "paragraphs": [
+        "Uma confeiteira pode querer divulgar o cardápio de encomendas no Instagram e ensinar uma receita completa no YouTube. No primeiro caso, vale conferir se o público encontra o endereço da loja e o link para encomendar. No segundo, interessa saber se as pessoas acompanham o preparo até o fim. O painel organiza serviços por ação, mas nenhuma linha entrega automaticamente os dois resultados. Escolha a métrica depois de definir o que o visitante deveria fazer e onde isso pode ser medido."
+      ]
+    },
+    {
+      "heading": "Como evitar confundir preço em reais com origem brasileira",
+      "paragraphs": [
+        "A cobrança em BRL ajuda a planejar o gasto no Brasil. A origem declarada aparece na categoria ou na ficha do serviço. No Instagram, há categorias distintas para seguidores brasileiros e mundiais. Compare as duas mantendo o mesmo número de seguidores no cálculo. Se o negócio atende só a uma cidade, procure informação mais específica sobre localização. A palavra brasileiros cobre um território muito maior do que a área de entrega da confeitaria e não comprova interesse em fazer uma encomenda."
+      ]
+    },
+    {
+      "heading": "O que os dados brasileiros dizem sobre o Instagram",
+      "paragraphs": [
+        "O relatório Digital 2026 para o Brasil informa que as ferramentas de anúncios da Meta indicavam alcance potencial de 147 milhões de contas no Instagram no fim de 2025. Essa referência ajuda a entender a escala do canal. Ela não representa as pessoas que verão um post específico nem mede o público que mora perto da sua loja. Para avaliar uma ação local, acompanhe visitas ao cardápio, perguntas sobre entrega e encomendas atribuídas ao link em destaque no perfil."
+      ]
+    },
+    {
+      "heading": "Pix ou cartão na hora de colocar saldo",
+      "paragraphs": [
+        "Veja qual forma aparece para sua conta no checkout em reais. O Pix identifica a recarga e o cartão passa pelo checkout da Stripe quando essa opção está habilitada. Em ambos os casos, confira o saldo e escolha depois o serviço para o endereço público correto. Guarde o comprovante de pagamento e o número do pedido em campos separados. Se um valor não aparecer, consulte primeiro o registro da recarga. Se a dúvida for sobre a execução, abra o pedido correspondente no painel."
+      ]
+    }
+  ],
+  "steps": [
+    "Escolha a rede e defina se a ação acontece no perfil ou em uma publicação.",
+    "Compare as modalidades em reais e verifique a origem descrita.",
+    "Faça a recarga pelo meio disponível e confira o crédito no painel.",
+    "Revise o endereço público, faça o pedido e acompanhe seu identificador."
+  ],
+  "faq": [
+    {
+      "q": "O que um painel SMM brasileiro cobra em reais?",
+      "a": "O catálogo brasileiro apresenta as tarifas em BRL. O custo do pedido depende da ação e da quantidade."
+    },
+    {
+      "q": "Pagar por Pix seleciona seguidores brasileiros?",
+      "a": "A origem vem da opção contratada. Pix identifica a forma de recarregar o saldo."
+    },
+    {
+      "q": "Posso comparar uma opção mundial com a brasileira?",
+      "a": "Sim. Use a mesma quantidade e confira os limites e as condições de cada uma."
+    },
+    {
+      "q": "Que link uso para divulgar uma receita no YouTube?",
+      "a": "Para visualizações, confira o link do vídeo. Para inscritos, informe o canal público conforme a ficha."
+    },
+    {
+      "q": "Como medir vendas da minha região?",
+      "a": "Acompanhe os pedidos de informação e as encomendas atribuídas à campanha, com o local de entrega quando disponível."
+    }
+  ],
+  "referenceTopics": [
+    "price",
+    "order"
+  ]
+}
