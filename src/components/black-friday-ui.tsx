@@ -13,9 +13,8 @@ export function BlackFridayTopBanner() {
           BLACK FRIDAY
         </span>
         <span>
-          PREÇOS DE BLACK FRIDAY NO BRASIL (50% OFF) — Válido até{" "}
-          <span className="text-[#f8d449]">14/12</span>. Em{" "}
-          <span className="text-[#f8d449]">15/12</span> os preços voltam ao dobro.
+          PREÇOS DE BLACK FRIDAY NO BRASIL — válidos até{" "}
+          <span className="text-[#f8d449]">14/12</span>.
         </span>
       </div>
     </div>
@@ -52,8 +51,8 @@ export function BlackFridayNoticeStrip({ tone = "light" }: { tone?: "light" | "d
         <div className="flex flex-wrap items-center gap-2 text-[#f7f3ff] font-semibold">
           <BlackFridayTag tone="dark" />
           <span>
-            Preços de Black Friday exclusivos para o Brasil (50% OFF). A partir de{" "}
-            <strong className="text-[#f8d449]">15/12 às 00h</strong>, os valores passam automaticamente para o dobro.
+            Preços de Black Friday exclusivos para o Brasil, válidos até{" "}
+            <strong className="text-[#f8d449]">14/12</strong>.
           </span>
         </div>
       </div>
@@ -65,9 +64,8 @@ export function BlackFridayNoticeStrip({ tone = "light" }: { tone?: "light" | "d
       <div className="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm font-bold">
         <BlackFridayTag tone="dark" />
         <span>
-          Preços de Black Friday (50% OFF) ativos somente no Brasil até{" "}
-          <span className="text-[#f8d449]">14/12</span> — em{" "}
-          <span className="text-[#f8d449]">15/12</span> voltam automaticamente ao dobro.
+          Preços de Black Friday ativos somente no Brasil até{" "}
+          <span className="text-[#f8d449]">14/12</span>.
         </span>
       </div>
     </div>

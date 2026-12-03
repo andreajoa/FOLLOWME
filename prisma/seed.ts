@@ -40,9 +40,11 @@ async function main() {
   });
 
   const adminEmail = (process.env.ADMIN_INITIAL_EMAIL || "admin@followme.nexaclouds.online").toLowerCase();
-  const adminRawPass = process.env.ADMIN_INITIAL_PASSWORD || "FollowMe#Adm2026!";
+  const adminRawPass = process.env.ADMIN_INITIAL_PASSWORD;
+  if (!adminRawPass || adminRawPass.length < 12) {
+    throw new Error("Defina ADMIN_INITIAL_PASSWORD (12+ caracteres) antes de rodar o seed.");
+  }
   const adminPass = await bcrypt.hash(adminRawPass, 10);
-  const clientPass = await bcrypt.hash("Demo@FollowMe2026", 10);
 
   const admin = await prisma.user.upsert({
     where: { email: adminEmail },
@@ -53,7 +55,7 @@ async function main() {
       email: adminEmail,
       passwordHash: adminPass,
       role: "ADMIN",
-      balance: 2500.0,
+      balance: 0,
       totalSpent: 0,
       apiKey: makeKey("flwm_adm"),
       referralCode: "ADMINVIP",
@@ -61,41 +63,6 @@ async function main() {
     },
   });
 
-  const demoUser = await prisma.user.upsert({
-    where: { email: "agencia@followme.nexaclouds.online" },
-    update: {},
-    create: {
-      name: "Agência Impulso Parceira",
-      username: "agenciaimpulso",
-      email: "agencia@followme.nexaclouds.online",
-      passwordHash: clientPass,
-      role: "USER",
-      balance: 150.0,
-      totalSpent: 48.6,
-      apiKey: makeKey("flwm_cli"),
-      referralCode: "AGENCIA10",
-      affiliateBalance: 14.5,
-      affiliateClicks: 87,
-      whatsapp: "5511988887777",
-    },
-  });
-
-  const referredUser = await prisma.user.upsert({
-    where: { email: "criador@followme.nexaclouds.online" },
-    update: {},
-    create: {
-      name: "Lucas Criador",
-      username: "lucascriador",
-      email: "criador@followme.nexaclouds.online",
-      passwordHash: clientPass,
-      role: "USER",
-      balance: 65.0,
-      totalSpent: 22.4,
-      apiKey: makeKey("flwm_cli"),
-      referralCode: "LUCASBR",
-      referredById: demoUser.id,
-    },
-  });
 
   let simProvider = await prisma.provider.findFirst({
     where: { name: "Fornecedor Principal BR (Simulado)" },
@@ -715,124 +682,7 @@ async function main() {
 
   const allServices = await prisma.service.findMany({ take: 6, orderBy: { id: "asc" } });
 
-  const existingOrders = await prisma.order.count();
-  if (existingOrders === 0 && allServices.length >= 3) {
-    await prisma.order.createMany({
-      data: [
-        {
-          userId: demoUser.id,
-          serviceId: allServices[0].id,
-          providerId: simProvider.id,
-          providerOrderId: "SIM-849201",
-          link: "https://instagram.com/agenciaimpulso.br",
-          quantity: 1000,
-          charge: 24.9,
-          cost: 16.5,
-          profit: 8.4,
-          startCount: 14200,
-          remains: 0,
-          status: "COMPLETED",
-          source: "WEB",
-        },
-        {
-          userId: demoUser.id,
-          serviceId: allServices[5]?.id ?? allServices[1].id,
-          providerId: simProvider.id,
-          providerOrderId: "SIM-849245",
-          link: "https://instagram.com/reel/C8xK29aLP/",
-          quantity: 2000,
-          charge: 13.8,
-          cost: 8.4,
-          profit: 5.4,
-          startCount: 380,
-          remains: 420,
-          status: "IN_PROGRESS",
-          source: "WEB",
-        },
-        {
-          userId: demoUser.id,
-          serviceId: allServices[3]?.id ?? allServices[0].id,
-          providerId: simProvider.id,
-          providerOrderId: "SIM-849309",
-          link: "https://instagram.com/marca.parceira",
-          quantity: 1000,
-          charge: 9.8,
-          cost: 6.1,
-          profit: 3.7,
-          startCount: 2150,
-          remains: 1000,
-          status: "PENDING",
-          source: "API",
-        },
-      ],
-    });
-  }
-
-  const existingDeposits = await prisma.deposit.count();
-  if (existingDeposits === 0) {
-    const dep = await prisma.deposit.create({
-      data: {
-        userId: demoUser.id,
-        amount: 200.0,
-        method: "STRIPE_PIX",
-        gateway: "STRIPE",
-        txid: "FLWM20261122INIT0001",
-        status: "PAID",
-        paidAt: new Date(Date.now() - 86400 * 1000),
-        note: "Recarga inicial via Stripe Pix",
-      },
-    });
-
-    await prisma.deposit.create({
-      data: {
-        userId: referredUser.id,
-        amount: 290.0,
-        method: "STRIPE_CARD",
-        gateway: "STRIPE",
-        txid: "FLWM20261122INIT0002",
-        status: "PAID",
-        paidAt: new Date(Date.now() - 43200 * 1000),
-        note: "Recarga via Stripe Cartão",
-      },
-    });
-
-    await prisma.affiliateEarning.create({
-      data: {
-        referrerId: demoUser.id,
-        referredUserId: referredUser.id,
-        depositId: dep.id,
-        depositAmount: 290.0,
-        commissionRate: 5,
-        amount: 14.5,
-        status: "AVAILABLE",
-      },
-    });
-  }
-
-  const existingTickets = await prisma.ticket.count();
-  if (existingTickets === 0) {
-    await prisma.ticket.create({
-      data: {
-        userId: demoUser.id,
-        subject: "Dúvida sobre integração API v2",
-        status: "ANSWERED",
-        messages: {
-          create: [
-            {
-              senderId: demoUser.id,
-              isAdmin: false,
-              body: "Olá! A API v2 aceita o parâmetro action=status com múltiplos IDs separados por vírgula?",
-            },
-            {
-              senderId: admin.id,
-              isAdmin: true,
-              body: "Sim! Envie action=status e orders=1,2,3 via POST em /api/v2 com sua chave de API. Retornamos o mapa JSON no padrão mundial de painéis SMM.",
-            },
-          ],
-        },
-      },
-    });
-  }
+  // Sem dados de demonstração: nenhum cliente, pedido, depósito ou ticket fictício (regra 03/12/2026).
 
   const existingUpdates = await prisma.serviceUpdate.count();
   if (existingUpdates === 0 && allServices.length >= 2) {

@@ -318,7 +318,7 @@ export async function LandingPageView({
                   </div>
                   {blackFridayActive && (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-[#111015] px-3.5 py-1.5 font-mono text-[11px] font-black uppercase tracking-wider text-[#f8d449] shadow-sm">
-                      PREÇOS DE BLACK FRIDAY · 50% OFF ATÉ 14/12
+                      PREÇOS DE BLACK FRIDAY · ATÉ 14/12
                     </span>
                   )}
                 </div>
@@ -644,7 +644,7 @@ export async function LandingPageView({
                 <div className="mx-auto max-w-3xl text-center mb-12">
                   <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/12 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white">
                     {blackFridayActive
-                      ? "Preços de Black Friday · 50% OFF até 14/12"
+                      ? "Preços de Black Friday · até 14/12"
                       : isPt
                         ? "Tabela Transparente por Rede"
                         : "Transparent Platform Rates"}

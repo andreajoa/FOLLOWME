@@ -1,11 +1,9 @@
 import { prisma } from "./prisma";
 import { getSiteSettings } from "./settings";
 import {
-  BLACK_FRIDAY_REGULAR_MULTIPLIER,
   BlackFridayConfig,
   getEffectiveBrlRate,
   isBlackFridayEndedByTime,
-  roundCurrency,
   toBlackFridayConfig,
 } from "./black-friday";
 
@@ -35,7 +33,7 @@ export function applyEffectiveBrlPricing<T extends { rate: number }>(
 /**
  * Idempotently ends Brazil Black Friday at/after Dec 15, 2026 00:00 BRT:
  * - Disables Black Friday promo flags in SiteSetting
- * - Permanently doubles all BRL Service.rate values (2x)
+ * - Keeps every BRL Service.rate exactly as it is (owner rule 03/12/2026: no doubling)
  * - Keeps US USD Service.rateUsd untouched
  * - Guarded by atomic conditional update on blackFridayFinalizedAt IS NULL so
  *   concurrent or repeated cron runs can never double prices more than once.
@@ -98,30 +96,16 @@ export async function finalizeBrazilBlackFridayIfDue(
       return { alreadyFinalized: true, updatedServices: 0 };
     }
 
-    const services = await tx.service.findMany({
-      select: { id: true, rate: true },
-    });
-
-    for (const service of services) {
-      const doubledRate = roundCurrency(
-        service.rate * BLACK_FRIDAY_REGULAR_MULTIPLIER
-      );
-      await tx.service.update({
-        where: { id: service.id },
-        data: { rate: doubledRate },
-      });
-    }
-
     await tx.serviceUpdate.create({
       data: {
         serviceName: "Tabela Brasil (BRL)",
-        type: "RATE_UP",
+        type: "INFO",
         details:
-          "Black Friday Brasil encerrada automaticamente em 15/12 — preços em BRL atualizados para o valor regular (2x). Preços em USD (EUA) mantidos inalterados.",
+          "Black Friday Brasil encerrada em 15/12 — os preços em BRL continuam os mesmos.",
       },
     });
 
-    return { alreadyFinalized: false, updatedServices: services.length };
+    return { alreadyFinalized: false, updatedServices: 0 };
   });
 
   if (outcome.alreadyFinalized) {

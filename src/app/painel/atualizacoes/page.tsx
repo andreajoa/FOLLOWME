@@ -13,6 +13,7 @@ const UPDATE_META: Record<
   RATE_UP: { label: "Reajuste", tone: "amber" },
   REFILL_ON: { label: "Reposição Ativa", tone: "orange" },
   DISABLED: { label: "Desativado", tone: "red" },
+  INFO: { label: "Aviso", tone: "zinc" },
 };
 
 export default async function PanelUpdatesPage() {

@@ -45,6 +45,17 @@ interface ServiceRow {
   min: number;
   max: number;
   routedReal: boolean;
+  routeMode: "auto-cheapest" | "fixed";
+  autoRoute: {
+    providerName: string;
+    providerServiceId: string;
+    remoteName: string;
+    costPer1000Brl: number;
+    sampleQuantity: number;
+    availableAtMin: boolean;
+    marginPercent: number | null;
+    markupPercent: number | null;
+  } | null;
   currentProvider: { name: string; mode: string } | null;
   currentProviderServiceId: string | null;
   suggestion: Suggestion | null;
@@ -317,11 +328,13 @@ export function ProviderRoutingPanel() {
             </thead>
             <tbody className="divide-y divide-[#241b40]">
               {shown.map((s) => {
-                const sg = s.suggestion;
+                const auto = s.routeMode === "auto-cheapest";
+                const ar = s.autoRoute;
+                const sg = auto ? null : s.suggestion;
                 return (
                   <tr key={s.id} className="align-top hover:bg-[#1e1638]/70">
                     <td className="px-3 py-3">
-                      {!s.routedReal && sg && (
+                      {!auto && !s.routedReal && sg && (
                         <input
                           type="checkbox"
                           checked={Boolean(selected[s.id])}
@@ -337,7 +350,17 @@ export function ProviderRoutingPanel() {
                     </td>
                     <td className="px-3 py-3 text-right font-mono tabular-nums text-white">{formatBRL(s.salePer1000Brl)}</td>
                     <td className="px-3 py-3 font-mono text-[11px]">
-                      {s.routedReal ? (
+                      {auto ? (
+                        s.routedReal ? (
+                          <span className="text-[#34D399]">✓ Automático · o mais barato compatível no pedido</span>
+                        ) : ar ? (
+                          <span className="text-[#fbbf24]">
+                            Só a partir de {formatInt(ar.sampleQuantity)} · na qtd. mínima ({formatInt(s.min)}) não há serviço compatível
+                          </span>
+                        ) : (
+                          <span className="text-[#F87171]">Bloqueado · nenhum serviço do Peakerr atende tudo que este serviço promete</span>
+                        )
+                      ) : s.routedReal ? (
                         <span className="text-[#34D399]">
                           ✓ {s.currentProvider?.name} · ID {s.currentProviderServiceId}
                         </span>
@@ -346,7 +369,16 @@ export function ProviderRoutingPanel() {
                       )}
                     </td>
                     <td className="px-3 py-3">
-                      {sg ? (
+                      {auto ? (
+                        ar ? (
+                          <div>
+                            <div className="max-w-[340px] text-[11px] text-white">{ar.remoteName}</div>
+                            <div className="font-mono text-[10px] text-[#8b80a6]">
+                              {ar.providerName} · ID {ar.providerServiceId} · escolhido hoje p/ {formatInt(ar.sampleQuantity)} un.
+                            </div>
+                          </div>
+                        ) : null
+                      ) : sg ? (
                         <div>
                           <div className="max-w-[340px] text-[11px] text-white">{sg.remoteName}</div>
                           <div className="font-mono text-[10px] text-[#8b80a6]">
@@ -359,16 +391,22 @@ export function ProviderRoutingPanel() {
                         <span className="font-mono text-[10px] text-[#7d7299]">Sem equivalente automático — use ID manual</span>
                       )}
                     </td>
-                    <td className="px-3 py-3 text-right font-mono tabular-nums">{sg ? formatBRL(sg.costPer1000Brl) : "—"}</td>
+                    <td className="px-3 py-3 text-right font-mono tabular-nums">
+                      {ar ? formatBRL(ar.costPer1000Brl) : sg ? formatBRL(sg.costPer1000Brl) : "—"}
+                    </td>
                     <td
                       className={`px-3 py-3 text-right font-mono tabular-nums ${
-                        sg ? (sg.marginPercent >= 15 ? "text-[#34D399]" : "text-[#F87171]") : ""
+                        ar && ar.marginPercent !== null
+                          ? ar.marginPercent >= 15 ? "text-[#34D399]" : "text-[#F87171]"
+                          : sg ? (sg.marginPercent >= 15 ? "text-[#34D399]" : "text-[#F87171]") : ""
                       }`}
                     >
-                      {sg ? `${sg.marginPercent}%` : "—"}
+                      {ar && ar.marginPercent !== null
+                        ? `${ar.marginPercent}% · ${ar.markupPercent}% s/ custo`
+                        : sg ? `${sg.marginPercent}%` : "—"}
                     </td>
                     <td className="px-3 py-3">
-                      {!s.routedReal && (
+                      {!auto && !s.routedReal && (
                         <input
                           type="text"
                           value={manualIds[s.id] || ""}
