@@ -92,6 +92,8 @@ const patchServiceSchema = z.object({
   isActive: z.boolean().optional(),
   isFeatured: z.boolean().optional(),
   refill: z.boolean().optional(),
+  refillDays: z.coerce.number().int().min(0).optional(),
+  cancel: z.boolean().optional(),
   name: z.string().trim().min(3).optional(),
   nameEn: z.string().trim().max(200).optional().nullable(),
   metricType: z.enum(["followers", "likes", "views", "comments", "other"]).optional(),

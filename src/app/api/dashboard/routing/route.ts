@@ -115,10 +115,11 @@ export async function GET() {
     const sampleQty = Math.min(s.max, Math.max(s.min, 1000));
     const autoRoute = automatic ? autoRouteFor(s, sampleQty) : null;
     const autoRouteAtMin = automatic ? autoRouteFor(s, s.min) : null;
-    const routedReal = automatic
-      ? Boolean(autoRoute && autoRouteAtMin)
-      : (isRealProvider(s.provider) && Boolean(s.providerServiceId)) ||
-        s.fallbacks.some((fb) => isRealProvider(fb.provider) && Boolean(fb.providerServiceId));
+    const fixedReal =
+      (isRealProvider(s.provider) && Boolean(s.providerServiceId)) ||
+      s.fallbacks.some((fb) => isRealProvider(fb.provider) && Boolean(fb.providerServiceId));
+    // Automático: o mais barato compatível; sem compatível, o pedido usa o ID fixo real (order-service).
+    const routedReal = automatic ? Boolean(autoRoute && autoRouteAtMin) || fixedReal : fixedReal;
     const suggestions = routedReal || automatic
       ? []
       : realProviders
@@ -156,7 +157,7 @@ export async function GET() {
       min: s.min,
       max: s.max,
       routedReal,
-      routeMode: automatic ? "auto-cheapest" : "fixed",
+      routeMode: automatic && autoRoute && autoRouteAtMin ? "auto-cheapest" : automatic && !fixedReal ? "auto-cheapest" : "fixed",
       autoRoute: autoRoute
         ? {
             ...autoRoute,

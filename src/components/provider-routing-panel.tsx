@@ -358,7 +358,7 @@ export function ProviderRoutingPanel() {
                             Só a partir de {formatInt(ar.sampleQuantity)} · na qtd. mínima ({formatInt(s.min)}) não há serviço compatível
                           </span>
                         ) : (
-                          <span className="text-[#F87171]">Bloqueado · nenhum serviço do Peakerr atende tudo que este serviço promete</span>
+                          <span className="text-[#F87171]">Bloqueado · nenhum serviço do Peakerr atende tudo que este serviço promete — informe um ID fixo real ao lado</span>
                         )
                       ) : s.routedReal ? (
                         <span className="text-[#34D399]">
@@ -406,7 +406,7 @@ export function ProviderRoutingPanel() {
                         : sg ? `${sg.marginPercent}%` : "—"}
                     </td>
                     <td className="px-3 py-3">
-                      {!auto && !s.routedReal && (
+                      {!s.routedReal && (
                         <input
                           type="text"
                           value={manualIds[s.id] || ""}
