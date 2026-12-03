@@ -1,4 +1,3 @@
-import { SITE } from "@/lib/seo-origin";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -45,7 +44,7 @@ import { FaqAccordion } from "./faq-accordion";
 interface LandingPageViewProps {
   locale: AppLocale;
   currency: AppCurrency;
-  routePrefix?: "" | "/en" | "/pt";
+  routePrefix?: "" | "/en" | "/pt" | "/es";
 }
 
 const NETWORK_ORDER: Array<{
@@ -63,13 +62,13 @@ export async function LandingPageView({
   routePrefix = "",
 }: LandingPageViewProps) {
   const [user, settings, rawServices] = await Promise.all([
-    getCurrentUser().catch(() => null),
-    getSiteSettings().catch(() => ({brandName:"FollowMe",supportEmail:"",supportWhatsapp:"",blackFridayEnabled:false})),
+    getCurrentUser(),
+    getSiteSettings(),
     prisma.service.findMany({
       where: { isActive: true, category: { isActive: true } },
       include: { category: { select: { name: true, nameEn: true, network: true } } },
       orderBy: [{ isFeatured: "desc" }, { id: "asc" }],
-    }).catch(() => []),
+    }),
   ]);
 
   const bfConfig = toBlackFridayConfig(settings);
@@ -78,7 +77,7 @@ export async function LandingPageView({
 
   const copy = getLandingCopy(locale);
   const isPt = locale === "pt";
-  const appUrl = SITE;
+  const appUrl = (process.env.APP_URL || "https://followm.click").replace(/\/+$/, "");
 
   const storefrontServices: StorefrontService[] = services.map((s) => ({
     id: s.id,
@@ -176,17 +175,18 @@ export async function LandingPageView({
         "YouTube Inscritos & Alta Retenção",
         "Pagamento Pix & Cartão via Stripe",
         "Zero Senha · Apenas @usuário",
-        "Reposição conforme o serviço",
+        "Reposição 30 a 365 Dias",
       ]
     : [
         "Instagram Followers & Reels Views",
-        "TikTok followers & views",
+        "TikTok LIVE Unlock & FYP Views",
         "YouTube Subscribers & Watch Time",
-        "Stripe card checkout",
+        "Stripe Verified USD Checkout",
         "Zero Password · Public @handle Only",
-        "Refill on eligible services",
+        "30 to 365-Day Refill Protection",
       ];
 
+  const updatedIso = new Date().toISOString().slice(0, 10);
 
   const liveOfferItems = directoryGroups.flatMap((group) =>
     group.rows.map((row) => ({
@@ -223,7 +223,7 @@ export async function LandingPageView({
         name: settings.brandName,
         url: appUrl,
         publisher: { "@id": `${appUrl}/#organization` },
-        inLanguage: ["en", "pt", "es"],
+        inLanguage: ["en-US", "en-CA", "en-GB", "en-AU", "pt-BR"],
       },
       {
         "@type": "Service",
@@ -247,6 +247,20 @@ export async function LandingPageView({
           name: s.title,
           text: s.desc,
         })),
+      },
+      {
+        "@type": "Article",
+        headline: copy.metaTitle,
+        description: copy.metaDescription,
+        datePublished: "2026-10-01",
+        dateModified: updatedIso,
+        author: {
+          "@type": "Organization",
+          name: `${settings.brandName} Growth Editorial Team`,
+          url: appUrl,
+        },
+        publisher: { "@id": `${appUrl}/#organization` },
+        inLanguage: locale === "pt" ? "pt-BR" : locale === "es" ? "es" : "en-US",
       },
       {
         "@type": "VideoObject",
@@ -277,7 +291,7 @@ export async function LandingPageView({
     <div className="min-h-screen flex flex-col bg-[#faf8fd] text-[#111015]">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g,"\\u003c") }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
       {/* TOP HERO ZONE — FlowNexa Diagonal Lilac Grid + Lavender/Pink Radial Halos */}
@@ -344,11 +358,11 @@ export async function LandingPageView({
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <CheckCircle2 className="h-4 w-4 text-[#7c3ee9]" />
-                    {isPt ? "Pix & Cartão via Stripe" : "Stripe card checkout"}
+                    {isPt ? "Pix & Cartão via Stripe" : "Stripe Verified USD"}
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <CheckCircle2 className="h-4 w-4 text-[#7c3ee9]" />
-                    {isPt ? "Reposição conforme o serviço" : "Refill on eligible services"}
+                    {isPt ? "Garantia de reposição" : "Refill protection"}
                   </span>
                 </div>
               </div>
@@ -372,10 +386,10 @@ export async function LandingPageView({
                     </span>
                     <div className="leading-tight">
                       <div className="text-[11px] font-extrabold text-[#111015]">
-                        {isPt ? "Seguidores Instagram" : "Instagram followers"}
+                        {isPt ? "+1.000 Seguidores" : "+1,000 Followers"}
                       </div>
                       <div className="text-[10px] font-semibold text-[#66616d]">
-                        {isPt ? "Consulte o catálogo" : "See the catalog"}
+                        {isPt ? "Início automático em minutos" : "Auto-starts in minutes"}
                       </div>
                     </div>
                   </div>
@@ -395,7 +409,7 @@ export async function LandingPageView({
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="h-2.5 w-2.5 rounded-full bg-[#64d893] shrink-0" />
                         <span className="truncate text-xs font-extrabold text-[#111015]">
-                          {isPt ? "Instagram · TikTok · YouTube" : "Instagram · TikTok · YouTube"}
+                          {isPt ? "Autoridade imediata · 24h no ar" : "Instant social proof · Live 24/7"}
                         </span>
                       </div>
                       <span className="rounded-full bg-[#f3ebff] px-2.5 py-0.5 font-mono text-[11px] font-extrabold text-[#7c3ee9] shrink-0">
@@ -408,7 +422,7 @@ export async function LandingPageView({
                   <div className="hidden sm:inline-flex items-center gap-2 rounded-2xl border-2 border-[#18141d] bg-[#64d893] px-3.5 py-2 shadow-[5px_5px_0_#18141d] absolute -bottom-5 -right-3 z-20 text-[#111015]">
                     <Sparkles className="h-4 w-4" />
                     <span className="text-xs font-black tracking-tight">
-                      {isPt ? "Opções de reposição" : "Refill options"}
+                      {isPt ? "Reposição 30–365D" : "30–365D Refill"}
                     </span>
                   </div>
                 </div>
@@ -423,7 +437,7 @@ export async function LandingPageView({
         <section className="border-y border-[#ece5f2] bg-white">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-[#ece5f2]">
-              {[...copy.proofStrip, {value:services.length,suffix:"",prefix:"",label:isPt?"Serviços ativos":"Active services"}].map((item) => (
+              {copy.proofStrip.map((item) => (
                 <div key={item.label} className="px-4 py-7 sm:px-6">
                   <div className="font-[family-name:var(--font-display)] text-2xl sm:text-3xl font-black tracking-[-0.04em] text-[#7c3ee9]">
                     <OdometerNumber
@@ -767,7 +781,7 @@ export async function LandingPageView({
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 font-mono text-xs font-extrabold text-[#111015]">
                   <ShieldCheck className="h-4 w-4 text-[#7c3ee9]" />
-                  Stripe Checkout
+                  Stripe Verified
                 </span>
               </div>
             </div>
@@ -780,8 +794,98 @@ export async function LandingPageView({
             {/* GEO Answer-First Entity Definition & Comparison Table (built for users + AI search citations) */}
             <ScrollReveal>
               <div className="rounded-[26px] bg-white p-7 sm:p-10 text-[#111015] shadow-[0_22px_54px_rgba(32,12,72,0.22)] space-y-6">
-                <h2 className="text-2xl font-black">{isPt ? "Escolha pelo objetivo" : "Choose by campaign goal"}</h2>
-                <p>{isPt ? "Use o guia da métrica para conferir o destino público, a unidade de cobrança e as condições do serviço." : "Use the metric guide to check the public destination, pricing unit and service conditions."}</p>
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#ece5f2] pb-5">
+                  <div className="max-w-2xl">
+                    <span className="font-mono text-xs font-extrabold uppercase tracking-widest text-[#7945dc]">
+                      {isPt ? "Resumo Comparativo Oficial" : "Official Comparison & Facts"}
+                    </span>
+                    <h2 className="mt-1.5 font-[family-name:var(--font-display)] text-2xl sm:text-3xl font-black tracking-[-0.04em] text-[#111015]">
+                      {isPt
+                        ? `Por que criadores e agências escolhem a ${settings.brandName}`
+                        : `Why creators and agencies choose ${settings.brandName}`}
+                    </h2>
+                    <p className="mt-2 text-sm text-[#5e5868] leading-relaxed">
+                      {isPt ? (
+                        <>
+                          <dfn className="not-italic font-bold text-[#111015]">{settings.brandName}</dfn> é uma plataforma automatizada de crescimento social para Instagram, TikTok e YouTube com preços transparentes em Reais, pagamento Pix 24/7 via Stripe, garantia de reposição de até 365 dias e zero pedido de senha.
+                        </>
+                      ) : (
+                        <>
+                          <dfn className="not-italic font-bold text-[#111015]">{settings.brandName}</dfn> is defined as an automated social growth platform for Instagram, TikTok, and YouTube with transparent US pricing in USD, Stripe checkout, up to 365-day refill protection, and zero passwords ever required.
+                        </>
+                      )}
+                    </p>
+                  </div>
+                  <div className="text-xs font-mono text-[#796b89] shrink-0">
+                    <div>{isPt ? "Equipe Editorial FollowMe" : "FollowMe Growth Editorial Team"}</div>
+                    <time dateTime={updatedIso}>
+                      {isPt ? `Atualizado em ${updatedIso}` : `Last updated ${updatedIso}`}
+                    </time>
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-sm">
+                    <thead>
+                      <tr className="border-b border-[#ece5f2] bg-[#faf8fd] font-mono text-[11px] uppercase tracking-wider text-[#796b89]">
+                        <th className="px-4 py-3">{isPt ? "Critério" : "Criteria"}</th>
+                        <th className="px-4 py-3 text-[#7c3ee9]">{settings.brandName}</th>
+                        <th className="px-4 py-3">
+                          {isPt ? "Agências / Crescimento Frio" : "Traditional Agencies / Cold Start"}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#f1ebf8]">
+                      <tr>
+                        <td className="px-4 py-3 font-bold text-[#111015]">
+                          {isPt ? "Segurança da conta" : "Account security"}
+                        </td>
+                        <td className="px-4 py-3 font-semibold text-[#137a43]">
+                          {isPt ? "Zero senha (apenas @público)" : "Zero passwords (public @handle only)"}
+                        </td>
+                        <td className="px-4 py-3 text-[#66616d]">
+                          {isPt ? "Frequentemente exigem login e senha" : "Often demand account credentials"}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="px-4 py-3 font-bold text-[#111015]">
+                          {isPt ? "Tempo de início" : "Delivery start speed"}
+                        </td>
+                        <td className="px-4 py-3 font-semibold text-[#137a43]">
+                          {isPt ? "2 a 15 minutos (24/7 automático)" : "2–15 minutes (24/7 automated)"}
+                        </td>
+                        <td className="px-4 py-3 text-[#66616d]">
+                          {isPt ? "Semanas ou meses sem tração" : "Months of cold posting"}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="px-4 py-3 font-bold text-[#111015]">
+                          {isPt ? "Garantia contra quedas" : "Refill protection"}
+                        </td>
+                        <td className="px-4 py-3 font-semibold text-[#137a43]">
+                          {isPt ? "Reposição de 30 a 365 dias" : "30 to 365-day refill warranty"}
+                        </td>
+                        <td className="px-4 py-3 text-[#66616d]">
+                          {isPt ? "Sem garantia contratual" : "No drop protection"}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="px-4 py-3 font-bold text-[#111015]">
+                          {isPt ? "Preço e pagamento" : "Pricing & checkout"}
+                        </td>
+                        <td className="px-4 py-3 font-semibold text-[#137a43]">
+                          {isPt
+                            ? "Pacote avulso em R$ no Pix/Cartão Stripe"
+                            : "Transparent one-time USD via Stripe"}
+                        </td>
+                        <td className="px-4 py-3 text-[#66616d]">
+                          {isPt ? "Mensalidades a partir de R$ 1.500/mês" : "$500–$2,500/mo agency retainers"}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
                 {/* Regional Keyword Hubs (crawlable internal links for Google & AI engines) */}
                 <div className="flex flex-wrap items-center gap-2 pt-1">
                   <span className="font-mono text-[11px] font-bold uppercase text-[#796b89] mr-1">

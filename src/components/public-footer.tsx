@@ -8,7 +8,7 @@ interface PublicFooterProps {
   supportEmail: string;
   supportWhatsapp: string;
   locale?: AppLocale;
-  routePrefix?: "" | "/en" | "/pt";
+  routePrefix?: "" | "/en" | "/pt" | "/es";
 }
 
 export function PublicFooter({

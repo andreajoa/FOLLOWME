@@ -8,9 +8,9 @@ import { PublicFooter } from "@/components/public-footer";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "SMM Panel API v2 documentation for resellers | FollowMe",
+  title: "SMM Panel API v2 Documentation — Resellers & Agencies | FollowMe",
   description:
-    "Read the API v2 parameters for listing services, submitting orders, checking status and balance, and requesting cancellation or refill for eligible services.",
+    "Full SMM Panel API v2 reference for FollowMe: services, orders, drip-feed, subscriptions, refill, cancel, and balance endpoints compatible with Perfect Panel, Shopify, and N8N.",
   alternates: { canonical: "/api-docs" },
 };
 

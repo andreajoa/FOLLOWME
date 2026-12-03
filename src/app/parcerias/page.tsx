@@ -8,9 +8,9 @@ import { CooperationClient } from "@/components/cooperation-client";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Reseller and white-label child panel program | FollowMe",
+  title: "Agency, Reseller & White-Label Child Panel Program | FollowMe",
   description:
-    "Explore partnership options for agencies and resellers, review the child panel and API features, and find the contact form for discussing your business needs.",
+    "Scale client accounts or launch a white-label SMM Child Panel with VIP wholesale rates, API v2 integration, and dedicated support on FollowMe.",
   alternates: { canonical: "/parcerias" },
 };
 

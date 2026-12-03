@@ -17,11 +17,11 @@ export async function generateMetadata(): Promise<Metadata> {
   const isPt = prefs.locale === "pt";
   return {
     title: isPt
-      ? "FAQ FollowMe | Pagamentos, prazos e reposição"
-      : "FollowMe FAQ | Card payments, delivery and refills",
+      ? "Perguntas Frequentes (FAQ) — Segurança, Pix e Reposição | FollowMe"
+      : "Frequently Asked Questions — Safety, Refills & Stripe USD | FollowMe",
     description: isPt
-      ? "Consulte as dúvidas sobre o perfil público, a recarga via Pix ou cartão, o acompanhamento de pedidos e a reposição dos serviços disponíveis no painel FollowMe."
-      : "Find answers about public profile links, adding balance by card, tracking the status of a service order and checking refill terms in the FollowMe catalog.",
+      ? "Respostas diretas sobre segurança sem senha, velocidade de entrega, garantia de reposição 30 a 365 dias, Pix via Stripe e API v2 na FollowMe."
+      : "Direct answers on password-free delivery, start times, 30–365 day refill protection, Stripe USD payments, and SMM Panel API v2 on FollowMe.",
     alternates: { canonical: "/faq" },
   };
 }
