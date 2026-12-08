@@ -884,7 +884,8 @@ export async function syncActiveOrdersWithProviders(
     where: {
       status: { in: ["PENDING", "PROCESSING", "IN_PROGRESS"] },
       providerOrderId: { not: null },
-      provider: { isActive: true, mode: "LIVE" },
+      // Fornecedor desligado para pedidos NOVOS continua sincronizando os pedidos que já estão nele.
+      provider: { mode: "LIVE" },
       ...(opts.userId ? { userId: opts.userId } : {}),
       ...(opts.staleMs ? { updatedAt: { lt: new Date(Date.now() - opts.staleMs) } } : {}),
     },
