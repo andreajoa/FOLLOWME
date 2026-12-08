@@ -48,7 +48,7 @@ export async function POST(
     );
   }
 
-  if (order.provider && order.providerOrderId && order.provider.isActive) {
+  if (order.provider && order.providerOrderId && order.provider.mode === "LIVE") {
     try {
       await requestProviderRefill(order.provider, order.providerOrderId);
     } catch (err) {
