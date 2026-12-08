@@ -6,7 +6,7 @@ import { fetchProviderBalance, fetchProviderServices, type RemoteSmmService } fr
 import { isRealProvider } from "@/lib/provider-guard";
 import { suggestRemoteService } from "@/lib/service-matching";
 import { processDispatchQueue } from "@/lib/order-service";
-import { cheapestCompatibleService, isLivePeakerr, usesPeakerrPricing } from "@/lib/peakerr-routing";
+import { cheapestCompatibleService, isLiveAutoRouteProvider, usesPeakerrPricing } from "@/lib/peakerr-routing";
 
 export const dynamic = "force-dynamic";
 
@@ -90,12 +90,14 @@ export async function GET() {
     });
   }
 
-  const livePeakerrs = providers.filter((p) => isLivePeakerr(p) && catalogs.has(p.id));
+  // Já vem ordenado por prioridade: FonteSMM (1º chamado) antes do Peakerr.
+  const livePeakerrs = providers.filter((p) => isLiveAutoRouteProvider(p) && catalogs.has(p.id));
 
   /**
    * Seguidores/curtidas/views comuns são vendidos pela rota automática (order-service):
-   * no pedido, o site escolhe o serviço MAIS BARATO do Peakerr compatível com o que foi pedido
-   * (país, gênero, reposição, cancelamento, tipo). Aqui simulamos exatamente essa escolha.
+   * no pedido, o site chama primeiro o fornecedor de maior prioridade (FonteSMM) com o serviço
+   * MAIS BARATO compatível (país, gênero, reposição, cancelamento, tipo, entrega em 24 h) e, se
+   * ele não tiver compatível ou falhar, o próximo (Peakerr). Aqui mostramos o 1º chamado.
    */
   const autoRouteFor = (s: (typeof services)[number], quantity: number) => {
     let best: { providerName: string; providerServiceId: string; remoteName: string; costPer1000Brl: number } | null = null;
@@ -103,7 +105,7 @@ export async function GET() {
       const route = cheapestCompatibleService(s, { quantity, link: "" }, catalogs.get(p.id)!);
       if (!route) continue;
       const cost = Math.round(route.service.rate * Math.max(0.01, p.currencyRate) * 10000) / 10000;
-      if (!best || cost < best.costPer1000Brl) {
+      if (!best) {
         best = { providerName: p.name, providerServiceId: route.service.service, remoteName: route.service.name, costPer1000Brl: cost };
       }
     }

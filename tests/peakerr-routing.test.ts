@@ -92,3 +92,33 @@ describe("Peakerr", () => {
     expect(cheapestCompatibleService(br, { ...request, runs: 2, interval: 1400 }, candidates)).toBeUndefined();
   });
 });
+
+describe("FonteSMM catalog rules", () => {
+  it("reads the public average completion time table", async () => {
+    const { parsePublicAverageTimes } = await import("../src/lib/smm-provider");
+    const html = `<tr data-filter-table-category-id="9"><td data-filter-table-service-id="1962">1962</td>
+      <td class="nowrap"><div class="guarantee-badge">Guarantee</div></td><td class="nowrap">14 horas 49 minutos</td></tr>
+      <tr data-filter-table-category-id="9"><td data-filter-table-service-id="1940">1940</td><td class="nowrap"></td></tr>`;
+    const map = parsePublicAverageTimes(html);
+    expect(map.get("1962")).toBe(14 * 60 + 49);
+    expect(map.has("1940")).toBe(false);
+  });
+
+  it("uses the observed average time per 1,000 to enforce the 24 h delivery rule", () => {
+    const fast = row("fast", "📷 Instagram | ❤️Curtidas | 🇧🇷Brasileiras | ⚡", 3, { averageMinutesPer1000: 70 });
+    const slow = row("slow", "📷 Instagram | ❤️Curtidas | 🇧🇷Brasileiras | ⚡", 1, { averageMinutesPer1000: 20 * 60 });
+    const unknown = row("unknown", "📷 Instagram | ❤️Curtidas | 🇧🇷Brasileiras | ⚡", 0.5);
+    expect(estimateDeliveryMinutes(fast, { quantity: 5000, link: "" })).toBe(350);
+    expect(cheapestCompatibleService(baseProduct, { ...request, quantity: 2000 }, [fast, slow, unknown])?.service.service).toBe("fast");
+  });
+
+  it("skips gender-targeted (Homem) and high-drop services for a generic product", () => {
+    const followers = { ...baseProduct, name: "Seguidores Instagram Brasileiros", metricType: "followers" };
+    const rows = [
+      row("male", "📷 Instagram | 👤Seguidores | 👨Homem | 🇧🇷Brasil | ⚡", 1, { averageMinutesPer1000: 60 }),
+      row("drop", "📷 Instagram | 👤Seguidores | 🇧🇷Brasil | 📉Queda 30-40% | ⚡", 2, { averageMinutesPer1000: 60 }),
+      row("ok", "📷 Instagram | 👤Seguidores | 🇧🇷Brasil | 🥇HQ | ⚡", 11, { averageMinutesPer1000: 60 }),
+    ];
+    expect(cheapestCompatibleService(followers, request, rows)?.service.service).toBe("ok");
+  });
+});

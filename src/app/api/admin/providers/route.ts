@@ -160,6 +160,8 @@ const createProviderSchema = z.object({
   mode: z.enum(["LIVE", "SIMULATED"]).default("LIVE"),
   markupPercent: z.coerce.number().min(0).max(500).default(40),
   currencyRate: z.coerce.number().min(0.01).max(100).default(1),
+  // Ordem de chamada na rota automática: menor = chamado primeiro (FonteSMM = 1).
+  priority: z.coerce.number().int().min(0).max(1000).default(10),
 });
 
 export async function POST(req: NextRequest) {

@@ -20,6 +20,71 @@ export interface RemoteSmmService {
   cancel: boolean;
   dripfeed: boolean;
   description?: string;
+  /** Tempo médio real de conclusão (minutos por 1.000) publicado pelo painel do fornecedor. */
+  averageMinutesPer1000?: number;
+}
+
+/**
+ * Painéis que publicam em /services o "Tempo médio" calculado pelos últimos pedidos
+ * (a API deles não traz descrição nem prazo). Usado para provar a entrega em até 24 h.
+ */
+const PUBLIC_AVERAGE_TIME_HOSTS = new Set(["fontesmm.com", "www.fontesmm.com"]);
+const AVERAGE_TTL_MS = 10 * 60 * 1000;
+const averageCache = new Map<string, { expires: number; map: Map<string, number> }>();
+
+export function parseAverageMinutes(text: string): number | undefined {
+  const t = text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  let total = 0;
+  let found = false;
+  for (const m of t.matchAll(/(\d+(?:[.,]\d+)?)\s*(dias?|days?|horas?|hours?|hrs?|minutos?|minutes?|mins?)\b/g)) {
+    const n = Number(m[1].replace(",", "."));
+    const unit = m[2];
+    total += /^d/.test(unit) ? n * 1440 : /^h/.test(unit) ? n * 60 : n;
+    found = true;
+  }
+  return found && Number.isFinite(total) ? total : undefined;
+}
+
+/** Lê a tabela pública de serviços (tema Perfect Panel): id → tempo médio em minutos. */
+export function parsePublicAverageTimes(html: string): Map<string, number> {
+  const map = new Map<string, number>();
+  for (const row of html.split(/<tr\b/i).slice(1)) {
+    const id = /data-filter-table-service-id="(\d+)"/.exec(row)?.[1];
+    if (!id) continue;
+    for (const cell of row.matchAll(/<td[^>]*class="nowrap"[^>]*>([\s\S]*?)<\/td>/gi)) {
+      const minutes = parseAverageMinutes(cell[1].replace(/<[^>]+>/g, " "));
+      if (minutes !== undefined) {
+        map.set(id, minutes);
+        break;
+      }
+    }
+  }
+  return map;
+}
+
+async function fetchPublicAverageTimes(apiUrl: string): Promise<Map<string, number> | null> {
+  let origin: string;
+  try {
+    const url = new URL(apiUrl);
+    if (url.protocol !== "https:" || !PUBLIC_AVERAGE_TIME_HOSTS.has(url.hostname)) return null;
+    origin = url.origin;
+  } catch {
+    return null;
+  }
+  const cached = averageCache.get(origin);
+  if (cached && cached.expires > Date.now()) return cached.map;
+  try {
+    const res = await fetch(`${origin}/services`, {
+      headers: { Accept: "text/html", "User-Agent": "Mozilla/5.0 (compatible; FollowMeRouter/1.0)" },
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!res.ok) return cached?.map ?? null;
+    const map = parsePublicAverageTimes(await res.text());
+    averageCache.set(origin, { expires: Date.now() + AVERAGE_TTL_MS, map });
+    return map;
+  } catch {
+    return cached?.map ?? null;
+  }
 }
 
 function assertSafePublicUrl(rawUrl: string): URL {
@@ -149,6 +214,7 @@ export async function fetchProviderServices(
     throw new Error("Resposta inválida de serviços do provedor.");
   }
 
+  const averages = await fetchPublicAverageTimes(provider.apiUrl);
   return rawList.map((item) => ({
     service: String(item.service ?? ""),
     name: String(item.name ?? "Serviço sem nome"),
@@ -161,6 +227,7 @@ export async function fetchProviderServices(
     cancel: item.cancel === true || item.cancel === "true" || item.cancel === 1 || item.cancel === "1",
     dripfeed: item.dripfeed === true || item.dripfeed === "true" || item.dripfeed === 1 || item.dripfeed === "1",
     description: typeof item.description === "string" ? item.description : undefined,
+    averageMinutesPer1000: averages?.get(String(item.service ?? "")),
   })).filter((item) => item.service && Number.isFinite(item.rate) && item.rate > 0 &&
     Number.isInteger(item.min) && Number.isInteger(item.max) && item.min > 0 && item.max >= item.min);
 }
