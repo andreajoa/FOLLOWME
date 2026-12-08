@@ -122,3 +122,42 @@ describe("FonteSMM catalog rules", () => {
     expect(cheapestCompatibleService(followers, request, rows)?.service.service).toBe("ok");
   });
 });
+
+describe("Live viewers duration", () => {
+  const live = (minutes: string) => ({
+    name: `Espectadores ao Vivo TikTok Live (${minutes})`, metricType: "views", type: "DEFAULT",
+    refill: false, refillDays: 0, cancel: false, category: { name: "TikTok", network: "tiktok" },
+  });
+  const rows = [
+    row("1309", "🎵 TikTok | 👀Visualizações em Live | 🕐30 Min | ⚡️Início de 0-5 Min", 49.98, { averageMinutesPer1000: 41, category: "TikTok Live" }),
+    row("1310", "🎵 TikTok | 👀Visualizações em Live | 🕐60 Min | ⚡️Início de 0-5 Min", 99.95, { averageMinutesPer1000: 70, category: "TikTok Live" }),
+    row("1312", "🎵 TikTok | 👀Visualizações em Live | 🕐2 Hr | ⚡️Início de 0-5 Min", 199.89, { averageMinutesPer1000: 130, category: "TikTok Live" }),
+  ];
+  const req = { quantity: 100, link: "https://vt.tiktok.com/abc/" };
+
+  it("reads the stream length, not the start time", async () => {
+    const { liveDurationMinutes } = await import("../src/lib/peakerr-routing");
+    expect(liveDurationMinutes(rows[0].name)).toBe(30);
+    expect(liveDurationMinutes(rows[2].name)).toBe(120);
+    expect(liveDurationMinutes("Espectadores ao Vivo TikTok Live (60 Minutos)")).toBe(60);
+  });
+
+  it("never sells a shorter (cheaper) live than the one the customer bought", () => {
+    expect(cheapestCompatibleService(live("30 Minutos"), req, rows)?.service.service).toBe("1309");
+    expect(cheapestCompatibleService(live("60 Minutos"), req, rows)?.service.service).toBe("1310");
+    expect(cheapestCompatibleService(live("2 Horas"), req, rows)?.service.service).toBe("1312");
+    expect(cheapestCompatibleService(live("90 Minutos"), req, rows)).toBeUndefined();
+  });
+});
+
+describe("FonteSMM without published average", () => {
+  it("accepts an instant-start (⚡) service as the cheapest when no average time is published", () => {
+    const followers = { ...baseProduct, name: "Seguidores Instagram Brasileiros", metricType: "followers" };
+    const rows = [
+      row("proven", "📷 Instagram | 👤Seguidores | 🇧🇷Brasil | ⚡", 12, { averageMinutesPer1000: 60 }),
+      row("fast", "📷 Instagram | 👤Seguidores | 🇧🇷Brasil | 🥇AQ | ⚡", 9, { fastStart: true }),
+      row("unknown", "📷 Instagram | 👤Seguidores | 🇧🇷Brasil", 5),
+    ];
+    expect(cheapestCompatibleService(followers, request, rows)?.service.service).toBe("fast");
+  });
+});

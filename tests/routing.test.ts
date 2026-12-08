@@ -50,3 +50,15 @@ describe("fornecedor simulado bloqueado", () => {
     expect(c.map((x) => x.provider.id)).toEqual(["l"]);
   });
 });
+
+describe("FonteSMM first on fixed services", () => {
+  it("calls the backup on the higher-priority provider (FonteSMM = 1) before the primary on Peakerr", () => {
+    const peakerr = { id: "p", name: "Peakerr", apiUrl: "https://peakerr.com/api/v2", apiKey: "k", mode: "LIVE", priority: 10 };
+    const fonte = { id: "f", name: "FonteSMM", apiUrl: "https://fontesmm.com/api/v2", apiKey: "k", mode: "LIVE", priority: 1 };
+    const list = buildDispatchCandidates({
+      primary: { provider: peakerr, providerServiceId: "36348" },
+      explicitFallbacks: [{ provider: fonte, providerServiceId: "1711", priority: 1, isActive: true }],
+    });
+    expect(list.map((c) => `${c.provider.name}:${c.providerServiceId}`)).toEqual(["FonteSMM:1711", "Peakerr:36348"]);
+  });
+});

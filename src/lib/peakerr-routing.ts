@@ -185,6 +185,18 @@ export function estimateDeliveryMinutes(remote: RemoteSmmService, request: Deliv
   return runs * batchMinutes + (runs - 1) * (request.interval || 0);
 }
 
+/**
+ * Duração da live (espectadores por X minutos). Ignora o prazo de início ("Início de 0-5 Min",
+ * "Start: 0-10 min"), que não é a duração. Devolve minutos ou undefined.
+ */
+export function liveDurationMinutes(text: string) {
+  const t = normalize(text)
+    .replace(/\b(?:inicio|start(?: time)?|começa|comeca)\b\s*(?:de|:|=|em)?\s*\d+(?:\s*[-–]\s*\d+)?\s*(?:min(?:utos?|utes?)?|m|h(?:oras?|ours?|rs?)?)\b/g, " ");
+  const m = /(\d+(?:[.,]\d+)?)\s*(min(?:utos?|utes?|s)?|h(?:oras?|ours?|rs?)?)\b/.exec(t);
+  if (!m) return undefined;
+  return Number(m[1].replace(",", ".")) * (/^h/.test(m[2]) ? 60 : 1);
+}
+
 function targetsFor(product: Product, link: string) {
   const desired = new Set(Object.keys(scopes).filter((key) => scopes[key].test(normalize(product.name))));
   try {
@@ -204,6 +216,8 @@ export function cheapestCompatibleService(product: Product, request: Delivery, c
   const localCountry = countriesOf(product.name);
   const wanted = localCountry.size || globalLabel.test(productName) ? localCountry : countriesOf(product.category.name);
   const targets = targetsFor(product, request.link);
+  // Live: a duração vendida (ex.: 30 minutos) tem que ser exatamente a do serviço do fornecedor.
+  const liveMinutes = scopes.live.test(productName) ? liveDurationMinutes(product.name) : undefined;
   const wantsRealProfiles = /\b(?:reais|perfis reais?|real accounts?|real profiles?|real followers?|real likes?)\b/.test(productName);
   let best: { service: RemoteSmmService; estimatedMinutes: number } | undefined;
   for (const remote of catalog) {
@@ -244,11 +258,15 @@ export function cheapestCompatibleService(product: Product, request: Delivery, c
       }
       return declared !== targets.has(key);
     })) continue;
+    if (liveMinutes !== undefined && liveDurationMinutes(remote.name) !== liveMinutes) continue;
     if (product.refill && product.refillDays > 0) {
       const refill = /\br(\d+)\b|\brefill\s*[:=]?\s*(\d+)\s*(?:d|days?)\b|\b(\d+)\s*(?:d|days?)\s*refill\b/.exec(name);
       if (!/lifetime|r∞/.test(name) && (!refill || Number(refill[1] || refill[2] || refill[3]) < product.refillDays)) continue;
     }
-    const estimatedMinutes = estimateDeliveryMinutes(remote, request);
+    // Sem prazo publicado mas com início imediato (⚡, FonteSMM): aceito, contando como 24 h
+    // (empate de preço desempata para o que tem prazo comprovado).
+    const estimatedMinutes = estimateDeliveryMinutes(remote, request) ??
+      (remote.fastStart ? MAX_DELIVERY_MINUTES : undefined);
     if (estimatedMinutes === undefined || !Number.isFinite(estimatedMinutes) || estimatedMinutes > MAX_DELIVERY_MINUTES) continue;
     if (!best || remote.rate < best.service.rate ||
       (remote.rate === best.service.rate && estimatedMinutes < best.estimatedMinutes)) {
