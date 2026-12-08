@@ -281,11 +281,19 @@ export function cheapestCompatibleService(product: Product, request: Delivery, c
  * prioridade do fornecedor (menor = chamado primeiro; FonteSMM) e, empatando, o menor custo.
  * Se o primeiro falhar (sem saldo, erro), o pedido segue para o próximo da lista.
  */
-export async function rankedAutoRoutes(product: Product, request: Delivery, providers: PeakerrProvider[]) {
+export async function rankedAutoRoutes(
+  product: Product,
+  request: Delivery,
+  providers: PeakerrProvider[],
+  /** Preço de venda por 1.000 (R$): fornecedor com custo igual ou maior é pulado (nunca vender no prejuízo). */
+  salePer1000Brl?: number
+) {
   const routes: PricedRoute[] = [];
   for (const provider of providers.filter(isLiveAutoRouteProvider)) {
     const route = await cheapestPeakerrRoute(product, request, [provider]);
-    if (route) routes.push(route);
+    if (!route) continue;
+    if (salePer1000Brl !== undefined && salePer1000Brl > 0 && route.providerRateBrl >= salePer1000Brl) continue;
+    routes.push(route);
   }
   routes.sort((a, b) => {
     const pa = (a.provider as PeakerrProvider).priority ?? 10;

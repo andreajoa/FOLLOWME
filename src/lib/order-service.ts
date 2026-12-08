@@ -128,7 +128,8 @@ export async function placeSingleOrder(params: PlaceOrderParams) {
     ? await rankedAutoRoutes(
         service,
         { link: params.link, quantity: effectiveQuantity, runs, interval },
-        peakerrProviders
+        peakerrProviders,
+        effectiveMarketRateBrl
       )
     : [];
   const route: PricedRoute | undefined = routes[0];
@@ -1045,7 +1046,7 @@ export async function processDispatchQueue(limit = 25) {
     const routes = peakerrPricing
       ? await rankedAutoRoutes(svc, {
           quantity, link: order.link, runs, interval,
-        }, peakerrProviders)
+        }, peakerrProviders, order.quantity > 0 && order.charge > 0 ? (order.charge / order.quantity) * 1000 : undefined)
       : [];
     const route: PricedRoute | undefined = routes[0];
     const fixedRealRoute =

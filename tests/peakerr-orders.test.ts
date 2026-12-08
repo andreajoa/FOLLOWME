@@ -166,3 +166,37 @@ describe("FonteSMM catalog flags", () => {
     expect(list.map((s) => [s.service, s.refill, s.fastStart])).toEqual([["1962", true, true], ["1940", false, false]]);
   });
 });
+
+describe("Never sell at a loss", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    db.service.findUnique.mockResolvedValue({ ...product, id: 5000 + Math.floor(Math.random() * 1000), rate: 2.8 });
+    db.user.findUnique.mockResolvedValue({ id: "customer", status: "ACTIVE", role: "USER" });
+    db.user.updateMany.mockResolvedValue({ count: 1 });
+    db.order.create.mockImplementation(async ({ data }) => ({ ...data, id: 9, service: product }));
+    db.order.update.mockImplementation(async ({ data }) => ({ ...data, id: 9, service: product }));
+    db.order.updateMany.mockResolvedValue({ count: 1 });
+    db.$transaction.mockImplementation((fn) => fn(db));
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("skips FonteSMM when its cost is above the sale price and uses the cheaper provider", async () => {
+    db.provider.findMany.mockResolvedValue([
+      { id: "peakerr-loss", name: "Peakerr", mode: "LIVE", isActive: true, priority: 10, currencyRate: 5, apiUrl: "https://peakerr.com/api/v2", apiKey: "p" },
+      { id: "fonte-loss", name: "FonteSMM", mode: "LIVE", isActive: true, priority: 1, currencyRate: 1, apiUrl: "https://fontesmm.com/api/v2", apiKey: "f" },
+    ]);
+    const calls: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      if (String(url).endsWith("/services")) return new Response("");
+      const host = new URL(String(url)).hostname;
+      const params = new URLSearchParams(String(init?.body));
+      if (params.get("action") === "services") return Response.json(host === "fontesmm.com"
+        ? [{ service: 7, name: "📷 Instagram | ❤️Curtidas | 🇧🇷Brasileiras | ⚡", category: "c", type: "Default", rate: "3.00", min: 10, max: 10000 }]
+        : [{ service: "cheap", name: "IG Likes [Brazil] [10K/D] [Instant]", category: "Instagram Likes", type: "Default", rate: "0.40", min: 10, max: 10000 }]);
+      if (params.get("action") === "add") { calls.push(`${host}:${params.get("service")}`); return Response.json({ order: "1" }); }
+      throw new Error("Unexpected");
+    }));
+    await placeSingleOrder(request);
+    expect(calls).toEqual(["peakerr.com:cheap"]);
+  });
+});
