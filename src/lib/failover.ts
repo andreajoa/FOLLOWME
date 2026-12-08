@@ -62,27 +62,33 @@ export function buildDispatchCandidates(params: {
     candidates.push(candidate);
   };
 
+  // Serviço principal + reservas configuradas, chamados na ordem de prioridade do FORNECEDOR
+  // (FonteSMM = 1 vem antes do Peakerr = 10); empate mantém principal e depois a ordem da reserva.
+  const providerPriority = (p: ProviderConfig) => (p as ProviderConfig & { priority?: number }).priority ?? 10;
+  const configured: DispatchCandidate[] = [];
   if (params.primary?.provider && params.primary.providerServiceId) {
-    pushUnique({
+    configured.push({
       provider: params.primary.provider,
       providerServiceId: params.primary.providerServiceId,
       source: "primary",
       priority: 0,
     });
   }
-
   const sortedExplicit = [...(params.explicitFallbacks || [])]
     .filter((f) => f.isActive)
     .sort((a, b) => a.priority - b.priority);
-
   for (const fb of sortedExplicit) {
-    pushUnique({
+    configured.push({
       provider: fb.provider,
       providerServiceId: fb.providerServiceId,
       source: "explicit_fallback",
       priority: fb.priority,
     });
   }
+  configured
+    .map((candidate, index) => ({ candidate, index }))
+    .sort((a, b) => providerPriority(a.candidate.provider) - providerPriority(b.candidate.provider) || a.index - b.index)
+    .forEach(({ candidate }) => pushUnique(candidate));
 
   const sortedAuto = [...(params.autoCompatible || [])].sort(
     (a, b) => a.priority - b.priority

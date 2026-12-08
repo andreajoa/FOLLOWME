@@ -149,3 +149,15 @@ describe("Live viewers duration", () => {
     expect(cheapestCompatibleService(live("90 Minutos"), req, rows)).toBeUndefined();
   });
 });
+
+describe("FonteSMM without published average", () => {
+  it("accepts an instant-start (⚡) service as the cheapest when no average time is published", () => {
+    const followers = { ...baseProduct, name: "Seguidores Instagram Brasileiros", metricType: "followers" };
+    const rows = [
+      row("proven", "📷 Instagram | 👤Seguidores | 🇧🇷Brasil | ⚡", 12, { averageMinutesPer1000: 60 }),
+      row("fast", "📷 Instagram | 👤Seguidores | 🇧🇷Brasil | 🥇AQ | ⚡", 9, { fastStart: true }),
+      row("unknown", "📷 Instagram | 👤Seguidores | 🇧🇷Brasil", 5),
+    ];
+    expect(cheapestCompatibleService(followers, request, rows)?.service.service).toBe("fast");
+  });
+});

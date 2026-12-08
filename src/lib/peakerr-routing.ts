@@ -263,7 +263,10 @@ export function cheapestCompatibleService(product: Product, request: Delivery, c
       const refill = /\br(\d+)\b|\brefill\s*[:=]?\s*(\d+)\s*(?:d|days?)\b|\b(\d+)\s*(?:d|days?)\s*refill\b/.exec(name);
       if (!/lifetime|r∞/.test(name) && (!refill || Number(refill[1] || refill[2] || refill[3]) < product.refillDays)) continue;
     }
-    const estimatedMinutes = estimateDeliveryMinutes(remote, request);
+    // Sem prazo publicado mas com início imediato (⚡, FonteSMM): aceito, contando como 24 h
+    // (empate de preço desempata para o que tem prazo comprovado).
+    const estimatedMinutes = estimateDeliveryMinutes(remote, request) ??
+      (remote.fastStart ? MAX_DELIVERY_MINUTES : undefined);
     if (estimatedMinutes === undefined || !Number.isFinite(estimatedMinutes) || estimatedMinutes > MAX_DELIVERY_MINUTES) continue;
     if (!best || remote.rate < best.service.rate ||
       (remote.rate === best.service.rate && estimatedMinutes < best.estimatedMinutes)) {

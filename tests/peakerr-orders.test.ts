@@ -151,3 +151,18 @@ describe("FonteSMM first, Peakerr as backup", () => {
     expect(db.order.update.mock.calls[0][0].data).toMatchObject({ providerId: "peakerr", cost: 2.5, profit: 7.5, failoverUsed: true });
   });
 });
+
+describe("FonteSMM catalog flags", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("reads refill from the name (♻️R30) and marks ⚡ as instant start", async () => {
+    const { fetchProviderServices } = await import("../src/lib/smm-provider");
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => String(url).endsWith("/services")
+      ? new Response("")
+      : Response.json([
+        { service: 1962, name: "📷 Instagram | 👤Seguidores | 🇧🇷Brasil | 🥇AQ | ♻️R30| ⚡", type: "Default", category: "c", rate: "12.95", min: 50, max: 1000, refill: false },
+        { service: 1940, name: "📷 Instagram | 👤Seguidores | 🇧🇷Brasil | 🥇HQ", type: "Default", category: "c", rate: "17.14", min: 50, max: 1000, refill: false },
+      ])));
+    const list = await fetchProviderServices({ id: "f2", name: "FonteSMM", mode: "LIVE", apiUrl: "https://www.fontesmm.com/api/v2", apiKey: "k" });
+    expect(list.map((s) => [s.service, s.refill, s.fastStart])).toEqual([["1962", true, true], ["1940", false, false]]);
+  });
+});

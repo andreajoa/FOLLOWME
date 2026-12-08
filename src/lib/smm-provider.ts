@@ -22,6 +22,8 @@ export interface RemoteSmmService {
   description?: string;
   /** Tempo médio real de conclusão (minutos por 1.000) publicado pelo painel do fornecedor. */
   averageMinutesPer1000?: number;
+  /** Fornecedor anuncia início imediato (⚡) mas não publica o tempo médio. */
+  fastStart?: boolean;
 }
 
 /**
@@ -60,6 +62,14 @@ export function parsePublicAverageTimes(html: string): Map<string, number> {
     }
   }
   return map;
+}
+
+function isPublicAverageHost(apiUrl: string) {
+  try {
+    return PUBLIC_AVERAGE_TIME_HOSTS.has(new URL(apiUrl).hostname);
+  } catch {
+    return false;
+  }
 }
 
 async function fetchPublicAverageTimes(apiUrl: string): Promise<Map<string, number> | null> {
@@ -215,6 +225,8 @@ export async function fetchProviderServices(
   }
 
   const averages = await fetchPublicAverageTimes(provider.apiUrl);
+  // FonteSMM: a API devolve refill=false em tudo, mas o nome declara a reposição ("♻️R30").
+  const nameDeclaresRefill = isPublicAverageHost(provider.apiUrl);
   return rawList.map((item) => ({
     service: String(item.service ?? ""),
     name: String(item.name ?? "Serviço sem nome"),
@@ -223,11 +235,14 @@ export async function fetchProviderServices(
     rate: Number(item.rate ?? NaN),
     min: Number(item.min ?? NaN),
     max: Number(item.max ?? NaN),
-    refill: item.refill === true || item.refill === "true" || item.refill === 1 || item.refill === "1",
+    refill: item.refill === true || item.refill === "true" || item.refill === 1 || item.refill === "1" ||
+      (nameDeclaresRefill && /♻️?\s*R\s*\d+|\brefill\b|reposi[cç][aã]o/i.test(String(item.name ?? "")) &&
+        !/sem reposi|no refill/i.test(String(item.name ?? ""))),
     cancel: item.cancel === true || item.cancel === "true" || item.cancel === 1 || item.cancel === "1",
     dripfeed: item.dripfeed === true || item.dripfeed === "true" || item.dripfeed === 1 || item.dripfeed === "1",
     description: typeof item.description === "string" ? item.description : undefined,
     averageMinutesPer1000: averages?.get(String(item.service ?? "")),
+    fastStart: nameDeclaresRefill && /⚡/.test(String(item.name ?? "")),
   })).filter((item) => item.service && Number.isFinite(item.rate) && item.rate > 0 &&
     Number.isInteger(item.min) && Number.isInteger(item.max) && item.min > 0 && item.max >= item.min);
 }
