@@ -1162,3 +1162,37 @@ export async function processDispatchQueue(limit = 25) {
 
   return { scanned: eligible.length, dispatched, waitingFunds, failed };
 }
+
+/**
+ * Pedidos já pagos pelo cliente que estão parados por FALTA DE SALDO no fornecedor
+ * (a fila de envio reenvia sozinha quando o saldo cobre o custo). Usado pelo aviso no Mac do dono.
+ */
+export async function listOrdersAwaitingFunds() {
+  const since = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
+  const rows = await prisma.order.findMany({
+    where: { createdAt: { gte: since }, providerOrderId: null, status: "FAILED" },
+    select: {
+      id: true, charge: true, cost: true, createdAt: true, lastError: true,
+      service: { select: { name: true, provider: { select: { id: true, name: true, apiUrl: true, apiKey: true, mode: true, isActive: true } } } },
+    },
+    orderBy: { createdAt: "asc" },
+    take: 200,
+  });
+  const waiting = rows.filter((o) => PROVIDER_FUNDS_ERROR.test(o.lastError || ""));
+  const providers = new Map<string, NonNullable<(typeof waiting)[number]["service"]["provider"]>>();
+  for (const o of waiting) if (o.service.provider?.isActive) providers.set(o.service.provider.id, o.service.provider);
+  const balances = await Promise.all([...providers.values()].map(async (p) => {
+    const b = await fetchProviderBalance(p).catch(() => null);
+    return { provider: p.name, balance: b ? round4(b.balance) : null, currency: b?.currency ?? null };
+  }));
+  return {
+    count: waiting.length,
+    totalCostBrl: round4(waiting.reduce((s, o) => s + Math.max(0, o.cost), 0)),
+    totalPaidBrl: round4(waiting.reduce((s, o) => s + Math.max(0, o.charge), 0)),
+    balances,
+    orders: waiting.map((o) => ({
+      id: o.id, service: o.service.name, paidBrl: round4(o.charge), costBrl: round4(o.cost),
+      waitingSince: o.createdAt.toISOString(),
+    })),
+  };
+}
