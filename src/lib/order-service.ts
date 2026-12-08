@@ -6,7 +6,7 @@ import {
   fetchProviderOrderStatus,
   submitProviderOrder,
 } from "./smm-provider";
-import { cheapestPeakerrRoute, isLivePeakerr, usesPeakerrPricing } from "./peakerr-routing";
+import { isLiveAutoRouteProvider, rankedAutoRoutes, type PricedRoute, usesPeakerrPricing } from "./peakerr-routing";
 import { getSiteSettings } from "./settings";
 import { isRealProvider, PROVIDER_FUNDS_ERROR, UNAVAILABLE_SERVICE_MESSAGE } from "./provider-guard";
 import { AppCurrency, getServiceMarketRate } from "./i18n";
@@ -55,7 +55,7 @@ export async function placeSingleOrder(params: PlaceOrderParams) {
   }
 
   const peakerrProviders = usesPeakerrPricing(service)
-    ? (await prisma.provider.findMany({ where: { mode: "LIVE", isActive: true } })).filter(isLivePeakerr)
+    ? (await prisma.provider.findMany({ where: { mode: "LIVE", isActive: true } })).filter(isLiveAutoRouteProvider)
     : [];
   const peakerrPricing = peakerrProviders.length > 0;
 
@@ -123,13 +123,15 @@ export async function placeSingleOrder(params: PlaceOrderParams) {
           )
         : effectiveServiceRateBrl;
 
-  const route = peakerrPricing
-    ? await cheapestPeakerrRoute(
+  // FonteSMM é chamada primeiro; cada fornecedor entra com o seu serviço mais barato compatível.
+  const routes = peakerrPricing
+    ? await rankedAutoRoutes(
         service,
         { link: params.link, quantity: effectiveQuantity, runs, interval },
         peakerrProviders
       )
-    : undefined;
+    : [];
+  const route: PricedRoute | undefined = routes[0];
   // Sem equivalente mais barato compatível: usa o serviço real ligado a este produto
   // (ID fixo do fornecedor LIVE). Só recusa quando não existe nenhuma rota real.
   if (peakerrPricing && !route && !hasRealRoute) throw new Error(UNAVAILABLE_SERVICE_MESSAGE);
@@ -236,7 +238,7 @@ export async function placeSingleOrder(params: PlaceOrderParams) {
     take: 4,
   });
 
-  const candidates = route ? [route] : buildDispatchCandidates({
+  const candidates = route ? routes : buildDispatchCandidates({
     primary:
       service.provider && service.provider.isActive && service.providerServiceId
         ? { provider: service.provider, providerServiceId: service.providerServiceId }
@@ -272,9 +274,19 @@ export async function placeSingleOrder(params: PlaceOrderParams) {
     if (dispatch.ok) {
       const nextStatus =
         dispatch.providerMode === "SIMULATED" ? "IN_PROGRESS" : "PROCESSING";
+      // Se o 1º fornecedor falhou e outro entregou, o custo passa a ser o do que entregou.
+      const usedRoute = routes.find((r) => r.provider.id === dispatch.providerId);
+      const routeCost =
+        usedRoute && usedRoute !== route && service.type !== "PACKAGE"
+          ? round4((createdOrder.quantity / 1000) * usedRoute.providerRateBrl)
+          : undefined;
       const updatedOrder = await prisma.order.update({
         where: { id: createdOrder.id },
         data: {
+          ...(routeCost !== undefined && {
+            cost: routeCost,
+            profit: isAdminFree ? 0 : round4(createdOrder.charge - routeCost),
+          }),
           providerId: dispatch.providerId,
           providerOrderId: dispatch.providerOrderId,
           status: nextStatus,
@@ -1009,7 +1021,7 @@ export async function processDispatchQueue(limit = 25) {
   );
 
   const peakerrProviders = eligible.some((order) => usesPeakerrPricing(order.service))
-    ? (await prisma.provider.findMany({ where: { mode: "LIVE", isActive: true } })).filter(isLivePeakerr)
+    ? (await prisma.provider.findMany({ where: { mode: "LIVE", isActive: true } })).filter(isLiveAutoRouteProvider)
     : [];
   const balanceCache = new Map<string, number | null>();
   const balanceOf = async (p: { id: string; name: string; apiUrl: string; apiKey: string; mode: string }) => {
@@ -1030,16 +1042,17 @@ export async function processDispatchQueue(limit = 25) {
     const runs = order.dripfeed ? order.runs ?? undefined : undefined;
     const interval = runs ? order.interval ?? undefined : undefined;
     const quantity = runs ? order.quantity / runs : order.quantity;
-    const route = peakerrPricing
-      ? await cheapestPeakerrRoute(svc, {
+    const routes = peakerrPricing
+      ? await rankedAutoRoutes(svc, {
           quantity, link: order.link, runs, interval,
         }, peakerrProviders)
-      : undefined;
+      : [];
+    const route: PricedRoute | undefined = routes[0];
     const fixedRealRoute =
       (isRealProvider(svc.provider) && Boolean(svc.providerServiceId)) ||
       svc.fallbacks.some((fb) => isRealProvider(fb.provider) && Boolean(fb.providerServiceId));
     if (peakerrPricing && !route && !fixedRealRoute) continue;
-    const candidates = route ? [route] : buildDispatchCandidates({
+    const candidates = route ? routes : buildDispatchCandidates({
       primary:
         svc.provider && svc.providerServiceId
           ? { provider: svc.provider, providerServiceId: svc.providerServiceId }
@@ -1061,7 +1074,8 @@ export async function processDispatchQueue(limit = 25) {
       const bal = await balanceOf(c.provider);
       const providerRow = c.provider as unknown as { currencyRate?: number };
       const rate = Math.max(0.01, providerRow.currencyRate ?? 1);
-      const needed = route ? order.quantity / 1000 * route.providerRate : Math.max(0, order.cost) / rate;
+      const priced = route ? (c as PricedRoute) : undefined;
+      const needed = priced ? order.quantity / 1000 * priced.providerRate : Math.max(0, order.cost) / rate;
       if (bal !== null && bal > 0 && bal >= needed) funded.push(c);
     }
     if (funded.length === 0) {
@@ -1073,7 +1087,7 @@ export async function processDispatchQueue(limit = 25) {
     if (route) {
       const claimed = await prisma.order.updateMany({
         where: { id: order.id, providerOrderId: null, status: order.status, updatedAt: order.updatedAt },
-        data: { status: "PROCESSING", providerId: route.provider.id },
+        data: { status: "PROCESSING", providerId: funded[0].provider.id },
       });
       if (claimed.count === 0) continue;
     }
@@ -1097,15 +1111,16 @@ export async function processDispatchQueue(limit = 25) {
     const attempts = [...previous, ...dispatch.attempts].slice(-20);
 
     if (dispatch.ok) {
+      const usedRoute = routes.find((r) => r.provider.id === dispatch.providerId);
       const updated = await prisma.order.updateMany({
         where: { id: order.id, providerOrderId: null, status },
         data: {
           providerId: dispatch.providerId,
           providerOrderId: dispatch.providerOrderId,
           status: "PROCESSING",
-          ...(route && {
-            cost: round4(order.quantity / 1000 * route.providerRateBrl),
-            profit: order.user.role === "ADMIN" ? 0 : round4(order.charge - order.quantity / 1000 * route.providerRateBrl),
+          ...(usedRoute && {
+            cost: round4(order.quantity / 1000 * usedRoute.providerRateBrl),
+            profit: order.user.role === "ADMIN" ? 0 : round4(order.charge - order.quantity / 1000 * usedRoute.providerRateBrl),
           }),
           failoverUsed: dispatch.failoverUsed || order.failoverUsed,
           dispatchAttempts: JSON.stringify(attempts),

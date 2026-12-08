@@ -94,3 +94,60 @@ describe("Peakerr order dispatch", () => {
     expect(db.order.updateMany.mock.calls[1][0].data).toMatchObject({ cost: 2.5, profit: 7.5 });
   });
 });
+
+describe("FonteSMM first, Peakerr as backup", () => {
+  const fonteCatalog = [
+    { service: "1962", name: "📷 Instagram | ❤️Curtidas | 🇧🇷Brasileiras | 🥇AQ | ⚡", category: "Instagram | Curtidas Brasileiras", type: "Default", rate: "3.00", min: 10, max: 10000, dripfeed: true, refill: false, cancel: false },
+    { service: "1803", name: "📷 Instagram | ❤️Curtidas | 🌍Mundial | ⚡", category: "Instagram | Curtidas Mundiais", type: "Default", rate: "0.50", min: 10, max: 10000, dripfeed: true, refill: false, cancel: false },
+  ];
+  const servicesPage = `<table><tr data-filter-table-category-id="1"><td data-filter-table-service-id="1962">x</td>
+    <td class="nowrap"><div class="guarantee-badge">Guarantee</div></td><td class="nowrap">1 hora 10 minutos</td></tr></table>`;
+
+  function useTwoProviders(fonteAdd: () => Response) {
+    db.provider.findMany.mockResolvedValue([
+      { id: "peakerr", name: "Peakerr", mode: "LIVE", isActive: true, priority: 10, currencyRate: 5, apiUrl: "https://peakerr.com/api/v2", apiKey: "p" },
+      { id: "fonte", name: "FonteSMM", mode: "LIVE", isActive: true, priority: 1, currencyRate: 1, apiUrl: "https://fontesmm.com/api/v2", apiKey: "f" },
+    ]);
+    const calls: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      if (String(url).endsWith("/services")) return new Response(servicesPage);
+      const host = new URL(String(url)).hostname;
+      const params = new URLSearchParams(String(init?.body));
+      const action = params.get("action");
+      if (action === "services") return Response.json(host === "fontesmm.com" ? fonteCatalog : offered);
+      if (action === "balance") return Response.json({ balance: "100", currency: host === "fontesmm.com" ? "BRL" : "USD" });
+      if (action === "add") {
+        calls.push(`${host}:${params.get("service")}`);
+        return host === "fontesmm.com" ? fonteAdd() : Response.json({ order: "peakerr-1" });
+      }
+      throw new Error("Unexpected action");
+    }));
+    return calls;
+  }
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    db.service.findUnique.mockResolvedValue({ ...product, id: 81 + Math.floor(Math.random() * 1000) });
+    db.user.findUnique.mockResolvedValue({ id: "customer", status: "ACTIVE", role: "USER" });
+    db.user.updateMany.mockResolvedValue({ count: 1 });
+    db.order.create.mockImplementation(async ({ data }) => ({ ...data, id: 9, service: product }));
+    db.order.update.mockImplementation(async ({ data }) => ({ ...data, id: 9, service: product }));
+    db.order.updateMany.mockResolvedValue({ count: 1 });
+    db.$transaction.mockImplementation((fn) => fn(db));
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("calls FonteSMM first with its cheapest compatible service (BR, proven delivery time)", async () => {
+    const calls = useTwoProviders(() => Response.json({ order: "fonte-1" }));
+    await placeSingleOrder(request);
+    expect(calls).toEqual(["fontesmm.com:1962"]);
+    expect(db.order.create.mock.calls[0][0].data).toMatchObject({ providerId: "fonte", cost: 3, profit: 7 });
+  });
+
+  it("falls back to the cheapest Peakerr service when FonteSMM has no balance, recording the real cost", async () => {
+    const calls = useTwoProviders(() => Response.json({ error: "Not enough funds on balance" }));
+    await placeSingleOrder(request);
+    expect(calls).toEqual(["fontesmm.com:1962", "peakerr.com:best"]);
+    expect(db.order.update.mock.calls[0][0].data).toMatchObject({ providerId: "peakerr", cost: 2.5, profit: 7.5, failoverUsed: true });
+  });
+});

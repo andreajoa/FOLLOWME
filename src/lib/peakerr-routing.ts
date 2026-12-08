@@ -6,7 +6,7 @@ const MAX_DELIVERY_MINUTES = 24 * 60;
 const CATALOG_TTL_MS = 2 * 60 * 1000;
 const catalogCache = new Map<string, { expires: number; list: RemoteSmmService[] }>();
 
-type PeakerrProvider = ProviderConfig & { isActive: boolean; currencyRate: number };
+type PeakerrProvider = ProviderConfig & { isActive: boolean; currencyRate: number; priority?: number };
 type Product = {
   name: string;
   metricType: string;
@@ -35,6 +35,22 @@ export function isLivePeakerr(provider: PeakerrProvider) {
   try {
     const url = new URL(provider.apiUrl);
     return url.protocol === "https:" && ["peakerr.com", "www.peakerr.com"].includes(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Fornecedores reais com catálogo varrido na rota automática (o mais barato compatível).
+ * A ordem de chamada segue a prioridade do fornecedor (menor primeiro): FonteSMM = 1º.
+ */
+const AUTO_ROUTE_HOSTS = new Set(["peakerr.com", "www.peakerr.com", "fontesmm.com", "www.fontesmm.com"]);
+
+export function isLiveAutoRouteProvider(provider: PeakerrProvider) {
+  if (!provider.isActive || provider.mode !== "LIVE") return false;
+  try {
+    const url = new URL(provider.apiUrl);
+    return url.protocol === "https:" && AUTO_ROUTE_HOSTS.has(url.hostname);
   } catch {
     return false;
   }
@@ -103,8 +119,8 @@ const scopes: Record<string, RegExp> = {
   page: /\b(?:page|pagina)\b/,
   channel: /\b(?:channel|canal)\b/,
   group: /\b(?:group|grupo)\b/,
-  female: /\b(?:female|femininos?|femininas?)\b/,
-  male: /\b(?:male|masculinos?|masculinas?)\b/,
+  female: /\b(?:female|femininos?|femininas?|mulher(?:es)?)\b/,
+  male: /\b(?:male|masculinos?|masculinas?|homem|homens)\b/,
 };
 const durationUnit = "(?:minutes?|minutos?|mins?|m(?!onth)|hours?|horas?|hrs?|h|days?|dias?|d)";
 const duration = `(\\d+(?:[.,]\\d+)?)(?:\\s*(${durationUnit}))?(?:\\s*(?:-|–|—|to|a)\\s*(\\d+(?:[.,]\\d+)?))?\\s*(${durationUnit})\\b`;
@@ -151,6 +167,11 @@ export function estimateDeliveryMinutes(remote: RemoteSmmService, request: Deliv
       && Boolean(match[2] || match[4] || /(?:speed|delivery rate|velocidade)\s*[:=~]?\s*$/.test(before));
   });
   let batchMinutes = completion ?? (instantDelivery ? 0 : undefined);
+  // Tempo médio real publicado pelo fornecedor (por 1.000): vale o mais lento entre anúncio e média.
+  if (remote.averageMinutesPer1000 !== undefined && Number.isFinite(remote.averageMinutesPer1000)) {
+    const observed = remote.averageMinutesPer1000 * Math.max(1, request.quantity / 1000);
+    batchMinutes = Math.max(batchMinutes ?? 0, observed);
+  }
   if (start !== undefined && speed) {
     const [, a, aSuffix, b, bSuffix, period] = speed;
     const units = Math.min(unitCount(a, aSuffix || bSuffix), b ? unitCount(b, bSuffix || aSuffix) : Infinity);
@@ -197,6 +218,9 @@ export function cheapestCompatibleService(product: Product, request: Delivery, c
     const category = normalize(remote.category);
     if (/not working|service unavailable|service disabled|out of stock/.test(`${category} ${name}`)) continue;
     if (wantsRealProfiles && /\b(?:bots?|fake|real[- ]looking)\b/.test(name)) continue;
+    // Serviço que anuncia queda alta (ex.: "Queda 30-40%") não vai para cliente.
+    const drop = /\b(?:queda|drop)\s*(?:de\s*)?(\d+)(?:\s*[-–]\s*(\d+))?\s*%/.exec(name);
+    if (drop && Number(drop[2] || drop[1]) >= 20) continue;
     const nameNetwork = networkOf(name);
     const categoryNetwork = networkOf(category);
     if ((nameNetwork !== "other" && nameNetwork !== product.category.network) ||
@@ -234,9 +258,32 @@ export function cheapestCompatibleService(product: Product, request: Delivery, c
   return best;
 }
 
+/**
+ * Uma rota por fornecedor (o serviço MAIS BARATO compatível de cada um), na ordem de chamada:
+ * prioridade do fornecedor (menor = chamado primeiro; FonteSMM) e, empatando, o menor custo.
+ * Se o primeiro falhar (sem saldo, erro), o pedido segue para o próximo da lista.
+ */
+export async function rankedAutoRoutes(product: Product, request: Delivery, providers: PeakerrProvider[]) {
+  const routes: PricedRoute[] = [];
+  for (const provider of providers.filter(isLiveAutoRouteProvider)) {
+    const route = await cheapestPeakerrRoute(product, request, [provider]);
+    if (route) routes.push(route);
+  }
+  routes.sort((a, b) => {
+    const pa = (a.provider as PeakerrProvider).priority ?? 10;
+    const pb = (b.provider as PeakerrProvider).priority ?? 10;
+    return pa - pb || a.providerRateBrl - b.providerRateBrl || a.estimatedMinutes - b.estimatedMinutes;
+  });
+  return routes.map((route, index): PricedRoute => ({
+    ...route,
+    source: index === 0 ? "primary" : "auto_compatible",
+    priority: index,
+  }));
+}
+
 export async function cheapestPeakerrRoute(product: Product, request: Delivery, providers: PeakerrProvider[]) {
   let best: PricedRoute | undefined;
-  for (const provider of providers.filter(isLivePeakerr)) {
+  for (const provider of providers.filter(isLiveAutoRouteProvider)) {
     const cacheKey = `${provider.id}:${provider.apiUrl}`;
     let list = catalogCache.get(cacheKey);
     if (!list || list.expires <= Date.now()) {
