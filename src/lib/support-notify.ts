@@ -1,3 +1,4 @@
+import { brandEmail } from "@/lib/email/brand-email.mjs";
 import { createHash } from "node:crypto";
 import { prisma } from "./prisma";
 
@@ -247,25 +248,7 @@ export async function sendSupportEmailReply(params: {
        </div>`
     : "";
 
-  const html = `<!doctype html>
-<html>
-<body style="margin:0;padding:24px;background:#090A0C;color:#F4F5F6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-  <div style="max-width:560px;margin:0 auto;background:#111317;border:1px solid #232730;padding:28px;">
-    <div style="font-family:monospace;font-size:11px;text-transform:uppercase;letter-spacing:0.18em;color:#C8FF2E;margin-bottom:14px;">
-      FOLLOWME · SUPORTE OFICIAL
-    </div>
-    <div style="font-size:15px;line-height:1.65;color:#F4F5F6;">
-      ${safeReplyHtml}
-    </div>
-    <div style="margin-top:24px;font-size:13px;color:#98A0AD;">
-      Atenciosamente,<br/>
-      <strong style="color:#F4F5F6;">Equipe FollowMe</strong><br/>
-      <a href="https://followm.click" style="color:#C8FF2E;text-decoration:none;">followm.click</a>
-    </div>
-    ${quotedHtml}
-  </div>
-</body>
-</html>`;
+  const html = brandEmail({ title: "Resposta do suporte", label: "Suporte oficial", body: safeReplyHtml + quotedHtml, footer: "Equipe FollowMe" });
 
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",

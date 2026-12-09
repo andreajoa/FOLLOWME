@@ -1,3 +1,4 @@
+import { brandEmail } from "@/lib/email/brand-email.mjs";
 import { createHash } from "node:crypto";
 import { prisma } from "./prisma";
 import { formatCurrencyAmount, AppCurrency } from "./i18n";
@@ -267,32 +268,7 @@ async function sendOwnerEmail(params: {
     )
     .join("");
 
-  const html = `<!doctype html>
-<html>
-<body style="margin:0;padding:24px;background:#0e0a1b;color:#f7f3ff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-  <div style="max-width:600px;margin:0 auto;background:#16102b;border:1px solid #2e244d;border-radius:16px;padding:24px;">
-    <div style="font-family:monospace;font-size:11px;text-transform:uppercase;letter-spacing:0.16em;color:#f8d449;margin-bottom:8px;">
-      FOLLOWME · ALERTA OPERACIONAL
-    </div>
-    <h2 style="margin:0 0 18px;font-size:20px;color:#ffffff;">${escapeHtml(params.headline)}</h2>
-    <table style="width:100%;border-collapse:collapse;background:#110c21;border-radius:10px;overflow:hidden;">
-      ${rowsHtml}
-    </table>
-    ${
-      params.footerNote
-        ? `<p style="margin:16px 0 0;font-size:13px;color:#c9bfe3;line-height:1.5;">${escapeHtml(
-            params.footerNote
-          )}</p>`
-        : ""
-    }
-    <div style="margin-top:20px;">
-      <a href="${appUrl}/dashboard" style="display:inline-block;background:#7c3ee9;color:#ffffff;text-decoration:none;font-weight:700;font-size:13px;padding:10px 18px;border-radius:10px;">
-        Abrir Painel /dashboard →
-      </a>
-    </div>
-  </div>
-</body>
-</html>`;
+  const html = brandEmail({ title: params.headline, label: "Alerta operacional", body: `<table style="width:100%;background:#21152f">${rowsHtml}</table>`, footer: escapeHtml(params.footerNote || ""), url: `${appUrl}/dashboard`, cta: "Abrir painel" });
 
   const text = [
     params.headline,

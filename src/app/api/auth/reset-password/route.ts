@@ -1,3 +1,4 @@
+import { brandEmail } from "@/lib/email/brand-email.mjs";
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { z } from "zod";
@@ -37,16 +38,7 @@ async function sendResetEmail(to: string, brandName: string, resetUrl: string): 
       from,
       to: [to],
       subject: `[${brandName}] Recuperação de senha`,
-      html: `
-        <div style="font-family:sans-serif;background:#090A0C;color:#F4F5F6;padding:32px;max-width:560px;margin:0 auto;border:1px solid #232730;">
-          <h2 style="color:#C8FF2E;margin:0 0 12px;">${brandName} — Redefinir Senha</h2>
-          <p style="color:#98A0AD;line-height:1.6;">Recebemos uma solicitação para redefinir a senha da sua conta. Clique no botão abaixo (link válido por 1 hora):</p>
-          <p style="margin:24px 0;">
-            <a href="${resetUrl}" style="display:inline-block;background:#C8FF2E;color:#090A0C;padding:12px 24px;font-weight:bold;text-decoration:none;">REDEFINIR MINHA SENHA</a>
-          </p>
-          <p style="color:#68707E;font-size:12px;">Se você não solicitou isso, ignore este e-mail.</p>
-        </div>
-      `,
+      html: brandEmail({ title: "Redefinir senha", label: brandName, body: "Recebemos uma solicitação para redefinir sua senha. O link é válido por uma hora.", url: resetUrl, cta: "Redefinir minha senha", footer: "Se você não solicitou a alteração, ignore este e-mail." }),
     }),
     signal: AbortSignal.timeout(10000),
   }).catch(() => null);
