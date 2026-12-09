@@ -242,8 +242,8 @@ export async function sendSupportEmailReply(params: {
 
   const safeReplyHtml = escapeHtml(params.replyBody.trim()).replace(/\n/g, "<br/>");
   const quotedHtml = params.originalMessage
-    ? `<div style="margin-top:24px;padding-top:16px;border-top:1px solid #232730;color:#98A0AD;font-size:12px;">
-         <div style="margin-bottom:6px;font-weight:600;">Mensagem anterior:</div>
+    ? `<div style="margin-top:24px;padding-top:16px;border-top:1px solid #d9cef0;color:#52446a;font-size:13px;text-align:left;">
+         <div style="margin-bottom:6px;font-weight:700;color:#21152F;">Mensagem anterior:</div>
          <div style="white-space:pre-wrap;">${escapeHtml(params.originalMessage.trim())}</div>
        </div>`
     : "";

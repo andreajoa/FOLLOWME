@@ -268,7 +268,7 @@ async function sendOwnerEmail(params: {
     )
     .join("");
 
-  const html = brandEmail({ title: params.headline, label: "Alerta operacional", body: `<table style="width:100%;background:#21152f">${rowsHtml}</table>`, footer: escapeHtml(params.footerNote || ""), url: `${appUrl}/dashboard`, cta: "Abrir painel" });
+  const html = brandEmail({ title: params.headline, label: "Alerta operacional", body: `<table role="presentation" style="width:100%;border-collapse:collapse;background:#21152f;border-radius:12px;overflow:hidden;text-align:left">${rowsHtml}</table>`, footer: escapeHtml(params.footerNote || ""), url: `${appUrl}/dashboard`, cta: "Abrir painel" });
 
   const text = [
     params.headline,

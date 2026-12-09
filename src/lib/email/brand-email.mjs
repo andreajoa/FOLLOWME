@@ -1,6 +1,6 @@
 // Shared by the FollowMe password, support and owner notifications.
 export function brandEmail({ title, label, body, footer = "", url = "", cta = "", pre = title }) {
-  const esc = (value) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const esc = (value) => String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   return `<!doctype html>
 <html lang="pt-BR">
 <head>
@@ -200,7 +200,8 @@ export function brandEmail({ title, label, body, footer = "", url = "", cta = ""
     <td style="padding:0 7px"><a href="https://www.followm.click/painel/tickets" style="display:block;width:44px;height:44px;border-radius:50%;background:#ffffff;color:#6732BD;font:800 20px/44px Arial,sans-serif;text-align:center">?</a></td>
     <td style="padding:0 7px"><a href="https://www.followm.click/painel/saldo" style="display:block;width:44px;height:44px;border-radius:50%;background:#ffffff;color:#6732BD;font:800 20px/44px Arial,sans-serif;text-align:center">★</a></td>
   </tr></table>
-  <div style="font-size:12px;line-height:20px;padding-top:22px">FollowMe · <a style="color:white" href="mailto:followme@nexaclouds.online">Suporte</a><br>${footer}</div>
+  <div style="font-size:12px;line-height:20px;padding-top:22px">FollowMe · <a style="color:#ffffff;font-weight:700;text-decoration:underline" href="mailto:followme@nexaclouds.online">Suporte</a>${footer ? `<br>${footer}` : ""}</div>
+  <div style="font-size:12px;line-height:20px;padding-top:12px"><a href="https://novaemail.online/?ref=badge" style="color:#ffffff;font-weight:700;text-decoration:underline">Powered by NovaMail</a></div>
 </td></tr>
 
 </table>
