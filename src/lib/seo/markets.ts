@@ -4,6 +4,7 @@ import us from "./market-copy/us.json";
 import uk from "./market-copy/uk.json";
 import ca from "./market-copy/ca.json";
 import au from "./market-copy/au.json";
+import nz from "./market-copy/nz.json";
 import mx from "./market-copy/mx.json";
 import ar from "./market-copy/ar.json";
 import co from "./market-copy/co.json";
@@ -49,6 +50,8 @@ export const regionalDrafts: Draft[] = [
     "Use the same currency and language edition in each comparison. Audience geography and the currency on a Canadian statement describe different things.", "CA", "canada"),
   market("en", "buy-followers-australia", au,
     "An Australian creator can produce and distribute event coverage. Compare those deliverables separately from any follower subtotal in your AUD budget.", "AU", "australia"),
+  market("en", "buy-followers-new-zealand", nz,
+    "A New Zealand café or tour operator can measure bookings from a local campaign. A follower service changes the public count of a profile. Track the two results separately in your NZD report.", "NZ", "new-zealand"),
   market("es", "panel-smm-mx", mx,
     "Para una tienda de México, compara el gasto por seguidores con el costo de llegar a una zona de entrega y mide por separado las consultas.", "MX", "mexico"),
   market("es", "panel-smm-ar", ar,

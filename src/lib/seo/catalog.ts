@@ -19,7 +19,16 @@ const names: Record<string, RegExp> = {
   hours: /horas|watch (time|hours)/i,
   saves: /salvamentos?|\bsaves?\b/i,
   views: /visualiza|views?|reproducci/i,
+  shares: /compartilhamentos?|\bshares?\b|retweets?/i,
+  members: /membros?|members?/i,
+  reactions: /rea[cç](?:ão|ões|ao|oes)|reactions?/i,
+  live: /\blive\b/i,
+  likesReactions: /curtidas?|likes?|rea[cç](?:ão|ões|ao|oes)|reactions?/i,
 };
+// Ações que pertencem a outra página (ex.: views de live não entram na página de views de vídeo).
+const live = /\blive\b/i;
+const onComment = /em coment[aá]rios?|comment likes?|\bcomentario\b/i;
+const combo = /\s\+\s/;
 
 export function matchesMetric(
   scope: Scope,
@@ -38,6 +47,13 @@ export function matchesMetric(
   const name = service.name + " " + (service.nameEn || "");
   if (!scope.metric) return true;
   if (scope.metric === "views" && names.hours.test(name)) return false;
+  if (scope.metric !== "live" && live.test(name)) return false;
+  if (scope.metric !== "comments" && onComment.test(name)) return false;
+  // Combo de curtidas + visualizações não entra nem na página de curtidas nem na de views.
+  if (combo.test(service.name) && names.likes.test(name) && names.views.test(name)) return false;
+  if (scope.metric === "likes" && names.reactions.test(name)) return false;
+  // Produto de seguidores que cita "likes" no nome não entra em página de curtidas/views.
+  if (!["followers", "members"].includes(scope.metric) && names.followers.test(name)) return false;
   return Boolean(names[scope.metric]?.test(name));
 }
 
@@ -48,6 +64,8 @@ export function localizedAverageTime(value: string, locale: AppLocale) {
     dia: ["day", "dia", "día"], dias: ["days", "dias", "días"],
     automático: ["automatic", "automático", "automático"],
   };
+  if (/in[ií]cio imediato|instant start/i.test(value))
+    return ["Instant start", "Início imediato", "Inicio inmediato"][locale === "en" ? 0 : locale === "pt" ? 1 : 2];
   return value.replace(/\b(minutos?|horas?|dias?|automático)\b/gi, (unit) =>
     terms[unit.toLowerCase()][locale === "en" ? 0 : locale === "pt" ? 1 : 2],
   );
@@ -66,9 +84,10 @@ export async function loadOffers(
           isActive: true,
           category: {
             isActive: true,
-            network: scope.platform ?? {
-              in: ["instagram", "tiktok", "youtube"],
-            },
+            // Redes da aba "Outras" (Kwai, Twitch, X…) são achadas pela categoria.
+            network: scope.platform ?? (scope.categorySlug ? undefined : {
+              in: ["instagram", "tiktok", "youtube", "facebook"],
+            }),
             slug: scope.categorySlug,
           },
         },
@@ -91,7 +110,7 @@ export async function loadOffers(
         orderBy: [{ isFeatured: "desc" }, { id: "asc" }],
       }),
     ]);
-    return applyEffectiveBrlPricing(
+    const offers = applyEffectiveBrlPricing(
       rows.filter((s) => matchesMetric(scope, s)),
       toBlackFridayConfig(settings),
     ).map((s) => ({
@@ -107,9 +126,31 @@ export async function loadOffers(
       dripfeed: s.dripfeed,
       time: localizedAverageTime(s.averageTime, locale),
     }));
+    return tidyOffers(offers);
   } catch {
     return [];
   }
+}
+
+const MAX_OFFERS = 10;
+/**
+ * Tabela legível: preço com 2 casas (4 abaixo de 0,10), do mais barato ao mais caro. Com mais de
+ * 10 opções, junta as repetidas (mesmo preço, reposição e limites) e mostra no máximo 10 linhas.
+ */
+export function tidyOffers<T extends { rate: number; refillDays: number | null; min: number; max: number }>(offers: T[]) {
+  const seen = new Set<string>();
+  const sorted = offers
+    .map((o) => ({ ...o, rate: o.rate >= 0.1 ? Math.round(o.rate * 100) / 100 : Math.round(o.rate * 10000) / 10000 }))
+    .sort((a, b) => a.rate - b.rate);
+  if (sorted.length <= MAX_OFFERS) return sorted;
+  return sorted
+    .filter((o) => {
+      const key = `${o.rate}|${o.refillDays}|${o.min}|${o.max}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, MAX_OFFERS);
 }
 export async function fullCatalogLines() {
   try {

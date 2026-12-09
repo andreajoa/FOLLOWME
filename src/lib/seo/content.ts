@@ -1,13 +1,14 @@
 import descriptions from "./descriptions.json";
 import type { AppCurrency, AppLocale } from "../i18n";
 
-export type Platform = "instagram" | "tiktok" | "youtube";
+export type Platform = "instagram" | "tiktok" | "youtube" | "facebook";
 export type Translation = readonly [string, string, string];
 export const locales = ["en", "pt", "es"] as const;
 export const networks = {
   instagram: "Instagram",
   tiktok: "TikTok",
   youtube: "YouTube",
+  facebook: "Facebook",
 };
 export const local = (locale: AppLocale, words: Translation) =>
   words[locales.indexOf(locale)];
