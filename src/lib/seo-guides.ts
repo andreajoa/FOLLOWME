@@ -4,6 +4,7 @@ import { guide, type Guide } from "./seo/content";
 import { metricDrafts } from "./seo/metrics";
 import { regionalDrafts } from "./seo/markets";
 import { editorial } from "./seo/editorial";
+import { networkDrafts } from "./seo/networks";
 import { withCopy } from "./seo/overrides";
 
 export { buildInternationalAlternates } from "./seo-origin";
@@ -25,6 +26,7 @@ export const GEO_KEYWORD_PAGES = [
   ...metricDrafts,
   ...regionalDrafts,
   ...editorial,
+  ...networkDrafts,
 ].map((d) => guide(withCopy(d)));
 export const pagePath = (p: Guide) => `/${p.locale}/${p.slug}`;
 export const findGeoKeywordPage = (locale: string, slug: string) =>
@@ -44,7 +46,7 @@ export function guideAlternates(page: Guide) {
     for (const code of ["US", "GB", "CA", "AU", "NZ", "IE"])
       languages[`en-${code}`] ??= languages.en;
     if (page.group === "markets") {
-      languages["en-NZ"] = languages["en-AU"];
+      languages["en-NZ"] ??= languages["en-AU"];
       languages["en-IE"] = languages["en-GB"];
     }
   }
@@ -69,6 +71,11 @@ const topicGroups = [
   ["youtube-followers", "vs-growvib", "yt-hours"],
   ["resellers", "api", "budget", "what-panel"],
   ["markets", "regional", "card", "pix", "vs-suma", "vs-ganar"],
+  ["tiktok-live", "tiktok-shares", "tiktok-saves", "tiktok-views", "tiktok-likes", "tiktok-followers"],
+  ["facebook-followers", "facebook-likes", "facebook-live"],
+  ["kwai-followers", "kwai-likes", "kwai-views"],
+  ["twitch-followers", "twitch-live"],
+  ["x-twitter", "threads-followers", "telegram-members", "linkedin", "instagram-followers"],
 ];
 
 export function relatedPages(page: Guide) {

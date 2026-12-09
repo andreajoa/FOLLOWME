@@ -78,6 +78,6 @@ export function catalogHub(
         ]),
       },
     ],
-    ...(directory ? directories[locale] : locale === "es" && platform ? spanishPlatforms[platform] : {}),
+    ...(directory ? directories[locale] : locale === "es" && platform && platform !== "facebook" ? spanishPlatforms[platform] : {}),
   });
 }

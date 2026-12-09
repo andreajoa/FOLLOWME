@@ -1,7 +1,7 @@
 import { answer, section, type HubCopy } from "./shared";
 import type { Platform } from "../content";
 
-export const spanishPlatforms: Record<Platform, HubCopy> = {
+export const spanishPlatforms: Record<Exclude<Platform, "facebook">, HubCopy> = {
   instagram: {
     intro: "En FollowMe puedes comparar seguidores para un perfil de Instagram, likes para una publicación y vistas para historias o Reels. {rate} Elige primero el formato que vas a promocionar. Cada opción tiene su propio destino, límites de cantidad y condiciones de reposición.",
     sections: [
