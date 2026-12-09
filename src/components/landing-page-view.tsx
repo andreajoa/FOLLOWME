@@ -270,7 +270,7 @@ export async function LandingPageView({
         description: copy.hero.subtext,
         thumbnailUrl: `${appUrl}/media/hero-creator.jpg`,
         contentUrl: `${appUrl}/media/hero-loop.mp4`,
-        uploadDate: "2026-11-22",
+        uploadDate: "2026-11-22T12:00:00-03:00",
         duration: "PT10S",
       },
       {
